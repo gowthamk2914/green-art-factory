@@ -77,13 +77,13 @@ const isExternalUrl = (url) => /^https?:\/\//i.test(url);
 
 function HeroCta({ label, url }) {
   const className =
-    "mt-6 inline-flex items-center gap-5 rounded-full bg-[#66711E] py-2 pl-8 pr-2 text-white transition-all duration-300 hover:scale-105";
+    "mt-6 inline-flex items-center gap-5 rounded-full bg-[#66711E] py-2 pl-8 pr-2 text-white transition-all duration-300 hover:scale-105 home-banner-btn";
 
   const content = (
     <>
       <span className="explore-btn-text text-[15px] font-medium">{label}</span>
 
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black home-banner-btn-arrow-wrapper">
         <FiArrowUpRight size={22} aria-hidden="true" />
       </span>
     </>
