@@ -34,7 +34,7 @@ export default function BusinessHours() {
             mounted ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-6'
           }`}
         >
-          <h2 className="text-4xl font-extrabold text-white leading-tight">
+          <h2 className="text-4xl font-weight-medium text-white leading-tight">
             When We're
             <br />
             <span className="text-[#34D399]">Available</span>
