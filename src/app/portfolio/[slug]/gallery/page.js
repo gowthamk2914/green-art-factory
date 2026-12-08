@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import axios from "axios";
@@ -84,6 +84,72 @@ export default function ProjectFullGalleryPage() {
 
   const images = useMemo(() => collectProjectImages(project), [project]);
 
+  // ------------------------------------------------------------------
+  // Lightbox: null = closed, otherwise the index of the open photo
+  // ------------------------------------------------------------------
+  const [activeIndex, setActiveIndex] = useState(null);
+  const closeBtnRef = useRef(null);
+  const triggerRef = useRef(null); // the thumbnail that opened the viewer
+  const touchStartX = useRef(null);
+
+  const total = images.length;
+  const isOpen = activeIndex !== null && activeIndex < total;
+
+  const openAt = (index, el) => {
+    triggerRef.current = el;
+    setActiveIndex(index);
+  };
+
+  const close = useCallback(() => {
+    setActiveIndex(null);
+    // give focus back to the thumbnail the person clicked
+    triggerRef.current?.focus?.();
+  }, []);
+
+  const showNext = useCallback(() => {
+    setActiveIndex((i) => (i === null || total === 0 ? i : (i + 1) % total));
+  }, [total]);
+
+  const showPrev = useCallback(() => {
+    setActiveIndex((i) => (i === null || total === 0 ? i : (i - 1 + total) % total));
+  }, [total]);
+
+  // Keyboard controls + lock page scroll while open
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") showNext();
+      else if (e.key === "ArrowLeft") showPrev();
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    closeBtnRef.current?.focus();
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen, close, showNext, showPrev]);
+
+  // Swipe left / right on touch screens
+  const onTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const onTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+
+    if (Math.abs(deltaX) < 50) return;
+    if (deltaX < 0) showNext();
+    else showPrev();
+  };
+
   // Home > Interior Projects > Project > Gallery
   const crumbs = useMemo(() => {
     if (!project) return [];
@@ -114,6 +180,8 @@ export default function ProjectFullGalleryPage() {
       </p>
     );
   }
+
+  const activeImage = isOpen ? images[activeIndex] : null;
 
   return (
     <>
@@ -186,19 +254,134 @@ export default function ProjectFullGalleryPage() {
           <ul className="projectFullGalleryGrid">
             {images.map((image, index) => (
               <li key={image.id} className="projectFullGalleryCell">
-                <Image
-                  src={image.src}
-                  alt={`${project.title} \u2014 photo ${index + 1}`}
-                  fill
-                  sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 25vw"
-                  priority={index < 3}
-                  className="projectFullGalleryImage"
-                />
+                <button
+                  type="button"
+                  className="projectFullGalleryOpen"
+                  onClick={(e) => openAt(index, e.currentTarget)}
+                  aria-label={`Open photo ${index + 1} of ${images.length}`}
+                >
+                  <Image
+                    src={image.src}
+                    alt={`${project.title} \u2014 photo ${index + 1}`}
+                    fill
+                    sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 25vw"
+                    priority={index < 3}
+                    className="projectFullGalleryImage"
+                  />
+                </button>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {/* ---------- Lightbox ---------- */}
+      {isOpen && activeImage && (
+        <div
+          className="projectLightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${project.title} photo viewer`}
+          onClick={close}
+        >
+          <button
+            type="button"
+            ref={closeBtnRef}
+            className="projectLightboxClose"
+            onClick={(e) => {
+              e.stopPropagation();
+              close();
+            }}
+            aria-label="Close"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M5 5L19 19M19 5L5 19" />
+            </svg>
+          </button>
+
+          <p className="projectLightboxCounter">
+            {activeIndex + 1} / {total}
+          </p>
+
+          {total > 1 && (
+            <button
+              type="button"
+              className="projectLightboxNav isPrev"
+              onClick={(e) => {
+                e.stopPropagation();
+                showPrev();
+              }}
+              aria-label="Previous photo"
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+          )}
+
+          <div
+            className="projectLightboxStage"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
+            <Image
+              key={activeImage.id}
+              src={activeImage.src}
+              alt={`${project.title} \u2014 photo ${activeIndex + 1}`}
+              fill
+              sizes="100vw"
+              priority
+              className="projectLightboxImage"
+            />
+          </div>
+
+          {total > 1 && (
+            <button
+              type="button"
+              className="projectLightboxNav isNext"
+              onClick={(e) => {
+                e.stopPropagation();
+                showNext();
+              }}
+              aria-label="Next photo"
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

@@ -55,7 +55,7 @@ function shuffleArray(array) {
    its options inside this.
    ========================================================================== */
 
-function FilterDropdown({ label, count, children }) {
+function FilterDropdown({ label, count, children, panelClassName = "" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -87,7 +87,11 @@ function FilterDropdown({ label, count, children }) {
           />
         </svg>
       </button>
-      {open && <div className="projectsListingFilterPanel">{children}</div>}
+      {open && (
+        <div className={`projectsListingFilterPanel ${panelClassName}`.trim()}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -133,9 +137,19 @@ function SimpleCheckFilter({ label, options, selected, onToggle }) {
 
 /* Product filter: parent checkbox toggles every variant underneath it in
    one go; parent shows indeterminate state when only some are checked. */
+/* Product filter: only product names are listed. Hovering a product (or
+   tapping its arrow on touch screens) opens its variants in a flyout on
+   the right. Parent checkbox still toggles every variant underneath it;
+   parent shows indeterminate state when only some are checked. */
 function ProductsFilter({ products, selectedVariantSlugs, onToggleVariant, onToggleProduct }) {
+  const [activeSlug, setActiveSlug] = useState(null);
+
   return (
-    <FilterDropdown label="Product" count={selectedVariantSlugs.length}>
+    <FilterDropdown
+      label="Product"
+      count={selectedVariantSlugs.length}
+      panelClassName="isProductPanel"
+    >
       {products.length === 0 && (
         <p className="projectsListingFilterEmpty">No products available</p>
       )}
@@ -146,15 +160,45 @@ function ProductsFilter({ products, selectedVariantSlugs, onToggleVariant, onTog
         ).length;
         const allChecked = variantSlugs.length > 0 && selectedCount === variantSlugs.length;
         const someChecked = selectedCount > 0 && !allChecked;
+        const isOpen = activeSlug === product.slug;
 
         return (
-          <div key={product.slug} className="projectsListingProductGroup">
-            <CheckboxRow
-              label={product.name}
-              checked={allChecked}
-              indeterminate={someChecked}
-              onChange={() => onToggleProduct(product)}
-            />
+          <div
+            key={product.slug}
+            className={`projectsListingProductGroup${isOpen ? " isOpen" : ""}`}
+            onMouseEnter={() => setActiveSlug(product.slug)}
+            onMouseLeave={() =>
+              setActiveSlug((current) => (current === product.slug ? null : current))
+            }
+          >
+            <div className="projectsListingProductRow">
+              <CheckboxRow
+                label={product.name}
+                checked={allChecked}
+                indeterminate={someChecked}
+                onChange={() => onToggleProduct(product)}
+              />
+              {(product.variants ?? []).length > 0 && (
+                <button
+                  type="button"
+                  className="projectsListingProductArrow"
+                  aria-label={`Show ${product.name} options`}
+                  aria-expanded={isOpen}
+                  onClick={() => setActiveSlug(isOpen ? null : product.slug)}
+                >
+                  <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+                    <path
+                      d="M1 1L5 5L9 1"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              )}
+            </div>
+
             <div className="projectsListingVariantList">
               {(product.variants ?? []).map((variant) => (
                 <CheckboxRow
@@ -162,7 +206,6 @@ function ProductsFilter({ products, selectedVariantSlugs, onToggleVariant, onTog
                   label={variant.name}
                   checked={selectedVariantSlugs.includes(variant.slug)}
                   onChange={() => onToggleVariant(variant.slug)}
-                  indent
                 />
               ))}
             </div>
@@ -562,6 +605,13 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
             />
           </div>
 
+          <ProductsFilter
+            products={filterOptions.products ?? []}
+            selectedVariantSlugs={selectedVariantSlugs}
+            onToggleVariant={toggleVariant}
+            onToggleProduct={toggleProduct}
+          />
+
           <SimpleCheckFilter
             label="Project Type"
             options={filterOptions.categories}
@@ -586,12 +636,7 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
             selected={sectorSlugs}
             onToggle={toggleSector}
           />
-          <ProductsFilter
-            products={filterOptions.products ?? []}
-            selectedVariantSlugs={selectedVariantSlugs}
-            onToggleVariant={toggleVariant}
-            onToggleProduct={toggleProduct}
-          />
+          
 
           <button
             type="button"
