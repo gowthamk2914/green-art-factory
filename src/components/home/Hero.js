@@ -81,7 +81,7 @@ function HeroCta({ label, url }) {
 
   const content = (
     <>
-      <span className="explore-btn-text text-[15px] font-medium">{label}</span>
+      <span className="explore-btn-text text-[12px] font-medium">{label}</span>
 
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black home-banner-btn-arrow-wrapper">
         <FiArrowUpRight size={22} aria-hidden="true" />

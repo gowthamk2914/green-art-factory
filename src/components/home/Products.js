@@ -136,7 +136,7 @@ function ProductImageCard({
           {name}
         </span>
         <span
-          className={`rounded-full bg-white text-[11px] transition-all duration-300 group-hover:bg-[#66711E] group-hover:text-white ${
+          className={`products-explore-btn rounded-full bg-white text-[11px] transition-all duration-300 group-hover:bg-[#66711E] group-hover:text-white ${
             featured
               ? "px-5 py-2 group-hover:shadow-2xl"
               : "px-3 py-1"
@@ -306,7 +306,8 @@ const Products = () => {
     className="products-view-all-btn group flex items-center gap-4 rounded-full bg-[#66711E] px-8 py-3 text-white transition-all duration-500 hover:scale-105 hover:shadow-[0_15px_40px_rgba(0,0,0,0.25)]"
   >
     {category.name}
-    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition-all duration-500 group-hover:rotate-45">
+    <span className="flex h-5 w-5
+     items-center justify-center rounded-full bg-white text-black transition-all duration-500 group-hover:rotate-45">
       <FiArrowUpRight />
     </span>
   </Link>

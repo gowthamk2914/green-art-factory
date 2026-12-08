@@ -324,19 +324,22 @@ body.mobileMenuLockScroll {
   }
 }
 
+
+
+
 /* ============================================================
-   Hero banner
+   Hero banner – (green box, bottom-left)
    ============================================================ */
 .hero-slide {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;            /* text box sits at the bottom */
   min-height: clamp(520px, 46vw, 680px);
   background: #f7f5ec;
   overflow: hidden;
 }
 
-/* ---------- Photo: stretched across the full hero ---------- */
+/* ---------- Photo: full hero, untouched ---------- */
 .hero-slide-media {
   position: absolute;
   inset: 0;
@@ -346,43 +349,61 @@ body.mobileMenuLockScroll {
   object-fit: cover;
 }
 
-/* ---------- Single gradient: solid cream -> clear by ~65% ----------
-   To push the photo further left or right, change the two
-   percentages that mark where the cream ends and the photo is clear. */
+/* ---------- Gradient removed (the JS element stays, it is just hidden) ---------- */
 .hero-slide-fade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg, #f7f5ecc7 0% 35%, #f7f5ec70 43%, #f7f5ec1f 51%, #f7f5ec1f 59%, #f7f5ec1f 65%, #f7f5ec00 71%);
+  display: none;
 }
 
-/* ---------- Text (left side) ---------- */
+/* ---------- Text container ---------- */
 .hero-slide-container {
   position: relative;
   z-index: 2;
+  padding-bottom: 100px;             /* gap between the box and the banner bottom */
 }
 
+/* ---------- Green box (bottom-left) ----------
+   Box colour: change the background value
+   Box width:  change max-width                */
 .hero-slide-content {
-  max-width: 52%;
-  padding: 60px 0 80px;
+  max-width: 670px;
+  padding: 22px 20px 24px;
+  background: #2f4a22;              /* deep leaf green */
+  border-left: 5px solid #8fc83f;   /* fresh green accent edge */
+  border-radius: 0;
+  box-shadow: 0 14px 34px rgba(20, 35, 12, 0.28);
 }
 
-/* Softer, lighter typography: medium weight, deep olive instead of pure black */
 .hero-banner-text {
-  margin: 0 0 20px;
-  font-size: clamp(30px, 3.4vw, 48px);
+  margin: 0 0 16px;
+  font-size: clamp(20px, 1.9vw, 36px);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.2px;
-  color: #2b3319;
+  color: #ffffff;
+}
+
+/* accent words (last two) – readable on green */
+.hero-banner-text span {
+  color: #b9e36a;
 }
 
 .hero-banner-subtext {
-  margin: 0 0 22px;
-  font-size: clamp(15px, 1.2vw, 18px);
+  margin: 0 0 8px;
+  font-size: clamp(14px, 0.1vw, 16px);
   font-weight: 400;
-  line-height: 1.75;
-  color: #4a4d3c;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- CTA button on the green box ---------- */
+.hero-slide-content .home-banner-btn {
+  background: #f7f5ec;
+  color: #2f4a22;
+}
+
+.hero-slide-content .home-banner-btn-arrow-wrapper {
+  background: #66711e;
+  color: #ffffff;
 }
 
 .banner-discount-text {
@@ -393,22 +414,24 @@ body.mobileMenuLockScroll {
   padding: 8px;
 }
 
-/* ---------- Pagination ---------- */
+/* ---------- Pagination (bottom-right, clear of the box) ---------- */
 .hero-swiper .swiper-pagination {
   bottom: 28px !important;
+  text-align: right;
+  padding-right: 40px;
 }
 
 .hero-swiper .swiper-pagination-bullet {
   width: 8px;
   height: 8px;
-  background: #a4a483;
-  opacity: 1;
-  /* soft ring so the dots stay visible over the photo */
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+  background: #ffffff;
+  opacity: 0.7;
+  box-shadow: 0 0 0 2px rgba(47, 74, 34, 0.35);
 }
 
 .hero-swiper .swiper-pagination-bullet-active {
-  background: #5f6720 !important;
+  background: #8fc83f !important;
+  opacity: 1;
 }
 
 @media (min-width: 992px) {
@@ -418,62 +441,32 @@ body.mobileMenuLockScroll {
   }
 }
 
-/* ---------- Tablet & mobile: calm, centered card INSIDE the banner ----------
-   The text card sits in the middle of the banner, both horizontally and
-   vertically, over a bright, mostly untouched photo.
-   - Banner height: change the min-height clamp()
-   - Card see-through level: change the 0.6 alpha in background
-   - Card blur: change blur(8px)
-   - Photo focus: change object-position */
+/* ---------- Tablet & mobile: green box pinned to the bottom ---------- */
 @media (max-width: 991px) {
   .hero-slide {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: clamp(580px, 120vw, 760px);
-  }
-
-  .hero-slide-media {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    align-items: flex-end;
+    min-height: clamp(520px, 110vw, 700px);
   }
 
   .hero-slide-image {
     object-position: 60% center;
   }
 
-  /* barely-there tint so the photo stays natural */
-  .hero-slide-fade {
-    inset: 0;
-    height: 100%;
-    background: rgba(247, 245, 236, 0.12);
-  }
-
-  /* equal top/bottom padding keeps the card truly centered
-     while leaving room for the pagination dots */
   .hero-slide-container {
     width: 100%;
-    padding: 40px 20px 56px;
+    padding: 0 20px 52px;           /* room for pagination dots below */
   }
 
   .hero-slide-content {
     max-width: 520px;
-    margin: 0 auto;
-    padding: 28px 24px 30px;
-    text-align: center;
-    background: rgba(247, 245, 236, 0.6);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 20px;
-    box-shadow: 0 6px 20px rgba(40, 45, 10, 0.08);
+    margin: 0;
+    padding: 24px 22px 26px;
+    text-align: left;
   }
 
   .hero-slide-content button {
-    margin-left: auto;
-    margin-right: auto;
+    margin-left: 0;
+    margin-right: 0;
   }
 
   .hero-banner-text {
@@ -483,50 +476,98 @@ body.mobileMenuLockScroll {
   }
 
   .hero-banner-subtext {
-    margin: 0 0 4px;
-    font-size: clamp(14px, 2.5vw, 16px);
-    line-height: 1.7;
-    display:none;
+    display: none;
+  }
+
+  .hero-swiper .swiper-pagination {
+    text-align: center;
+    padding-right: 0;
+    bottom: 18px !important;
   }
 }
 
-/* ---------- Small phones ---------- */
+/* ---------- Small phones: image on top, green card BELOW it ----------
+   Image height: change --hero-img-h (e.g. 220px / 260px / 300px)
+   Dots: sit at the bottom of the image, just above the card
+   Card: always stretches to the very bottom (no gap on shorter slides) */
 @media (max-width: 575px) {
+  .hero-section {
+    --hero-img-h: 360px;            /* adjustable image height */
+  }
+
+  /* every slide takes the full height of the slider (= tallest slide) */
+  .hero-swiper .swiper-slide {
+    height: auto;
+  }
+
   .hero-slide {
-    min-height: 600px;
+    flex-direction: column;
+    align-items: stretch;
+    height: 100%;
+    min-height: var(--hero-img-h);  /* also keeps the loading block sized */
+    background: #2f4a22;            /* matches the card, so no cream can show */
   }
 
+  /* image becomes a normal block on top, not a background */
+  .hero-slide-media {
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: 100%;
+    height: var(--hero-img-h);
+  }
+
+  .hero-slide-image {
+    object-position: 60% center;
+  }
+
+  /* container takes all the space left under the image */
   .hero-slide-container {
-    padding: 32px 16px 52px;
+    flex: 1 1 auto;
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
   }
 
+  /* card fills the container, so it always reaches the bottom */
   .hero-slide-content {
+    flex: 1 1 auto;
+    max-width: 100%;
     padding: 22px 18px 24px;
-    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  /* dots: bottom of the image, directly above the card */
+  .hero-swiper .swiper-pagination {
+    top: calc(var(--hero-img-h) - 30px) !important;
+    bottom: auto !important;
+    text-align: center;
+    padding-right: 0;
   }
 }
 
-@media(max-width:992px){
-.home-banner-btn{
-  padding:10px 15px;
-  margin-top:5px;
-}
 
+  .home-banner-btn {
+    padding: 10px 15px;
+    margin-top: 10px;
+  }
 
-.home-banner-btn-arrow-wrapper{
-  width:20px;
-  height:20px;
-}
+  .home-banner-btn-arrow-wrapper {
+    width: 20px;
+    height: 20px;
+  }
 
-.home-banner-btn-arrow-wrapper svg{
-  width:14px;
-  height:14px;
-}
+  .home-banner-btn-arrow-wrapper svg {
+    width: 14px;
+    height: 14px;
+  }
 
-.explore-btn-text{
-  font-size:13px;
-}
+  @media (max-width: 992px) {
 
+  .explore-btn-text {
+    font-size: 13px;
+  }
 }
 
 
@@ -540,6 +581,11 @@ body.mobileMenuLockScroll {
     #d8d8bf 90%,
     #F7F5EC 100%
   );
+}
+
+.products-explore-btn{
+  font-size: 12px;
+  /* color: black; */
 }
 
 .products-top-curve {
@@ -562,7 +608,7 @@ body.mobileMenuLockScroll {
   text-align: center;
   color: white;
   font-weight: 500;
-  font-size: clamp(22px, 2.4vw, 28px);
+  font-size: clamp(22px, 1.4vw, 28px);
   letter-spacing: 0.2px;
 }
 
@@ -620,6 +666,7 @@ body.mobileMenuLockScroll {
 
 .products-view-all-btn {
   padding: 5px 15px;
+  font-size: 13px;
 }
 
 /* Gentler entrance: short, subtle rise instead of a big jump */
@@ -707,6 +754,9 @@ body.mobileMenuLockScroll {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1; 
     overflow: hidden;
+    font-weight: 400;
+    color: #515151;
+    font-size: 12px;
 }
 
 @media (max-width:768px){
@@ -740,8 +790,8 @@ body.mobileMenuLockScroll {
 .featured-title{
     color:#fff;
     text-align:center;
-    font-size:28px;
-    font-weight:500;
+    font-size:22px;
+    font-weight:400;
     margin-bottom:5px;
 }
 
@@ -907,9 +957,9 @@ body.mobileMenuLockScroll {
     max-width:900px;
     margin:40px auto 0;
     text-align:center;
-    color:#d8d8d8;
+    color:#939393;
     line-height:1.8;
-    font-size:18px;
+    font-size:16.5px;
 }
 
 .featured-controls{
@@ -993,11 +1043,11 @@ body.mobileMenuLockScroll {
 }
 
 .featured-caption-title{
-    font-size:22px;
+    font-size:14px;
 }
 
 .featured-caption-sector{
-    font-size:13px;
+    font-size:11px;
 }
 
 }
@@ -1024,7 +1074,7 @@ body.mobileMenuLockScroll {
 
 .services-title{
     text-align:center;
-    font-size:clamp(22px, 2.4vw, 28px);
+    font-size:clamp(22px, 2.4vw, 22px);
     font-weight:500;
     color:#2b3319;
     margin-bottom:44px;
@@ -1048,7 +1098,7 @@ body.mobileMenuLockScroll {
 }
 
 .services-left p{
-    font-size:16px;
+    font-size:14px;
     font-weight:400;
     line-height:1.85;
     color:#4a4d3c;
@@ -1097,7 +1147,7 @@ body.mobileMenuLockScroll {
 }
 
 .service-header h4{
-    font-size:18px;
+    font-size:16px;
     font-weight:500;
     color:#2b3319;
 }
@@ -1234,12 +1284,12 @@ margin-bottom:12px;
 }
 
 .services-left p{
-font-size:14.5px;
+font-size:12px;
 line-height:1.75;
 }
 
 .service-header h4{
-font-size:16px;
+font-size:15px;
 }
 
 .service-item{
@@ -1303,7 +1353,7 @@ height:38px;
 .testimonial-small-title{
     text-align:center;
     color:#fff;
-    font-size:30px;
+    font-size:22px;
     font-weight:500;
     letter-spacing:1px;
     margin-bottom:20px;
@@ -1312,7 +1362,7 @@ height:38px;
 .testimonial-title{
     text-align:center;
     color:#00a65a;
-    font-size: 42px;
+    font-size: 22px;
     font-weight:400;
     margin-bottom:20px;
 }
@@ -1324,6 +1374,13 @@ height:38px;
     text-align:center;
     line-height:1.8;
     font-size:18px;
+}
+
+
+@media(max-width:768px){
+  .testimonial-desc{
+    font-size:14px;
+  }
 }
 
 /*--------------------------------*/
@@ -1667,13 +1724,13 @@ height:38px;
 
 .testimonial-title{
 
-font-size:52px;
+font-size:20px;
 
 }
 
 .testimonial-small-title{
 
-font-size:42px;
+font-size:22px;
 
 }
 
@@ -1697,13 +1754,13 @@ padding:40px 25px 80px;
 
 .testimonial-title{
 
-font-size:36px;
+font-size:20px;
 
 }
 
 .testimonial-small-title{
 
-font-size:28px;
+font-size:20px;
 
 }
 
@@ -1860,19 +1917,28 @@ justify-content:center;
     border:6px solid #fff;
 }
 
+.testimonial-content h3{
+    margin-top:18px;
+    font-size:20px;
+    color:#5a5f2c;
+}
+
+
+
 @media(max-width:768px){
     .testimonial-avatar{
         top:30px;
         width:65px;
         height:65px;
     }
+
+    .testimonial-content h3{
+      margin-top:0;
+      font-size:15px;
+    }
 }
 
-.testimonial-content h3{
-    margin-top:18px;
-    font-size:20px;
-    color:#5a5f2c;
-}
+
 
 .testimonial-content span{
     color: #666;
@@ -1889,6 +1955,12 @@ justify-content:center;
         -webkit-line-clamp: 1;
         line-clamp: 1;
         margin-bottom: 0;
+    }
+}
+
+@media(max-width:768px){
+    .testimonial-content span{
+        font-size:14px;
     }
 }
 
@@ -1911,6 +1983,19 @@ justify-content:center;
     overflow: hidden;
     line-clamp: 3;
 }
+
+
+
+@media(max-width:768px){
+    .testimonial-content span{
+        font-size:14px;
+    }
+
+    .testimonial-content p{
+      font-size:13px;
+    }
+}
+
 
 
 /* ===== Clients component (Clients.js) ===== */
@@ -1937,9 +2022,9 @@ justify-content:center;
 }
 
 .gaf-clients-heading {
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.15;
-  font-weight: 500;
+  font-weight: 400;
   color: #17190f;
   text-align: center;
   /* letter-spacing: -0.01em; */
@@ -2064,7 +2149,7 @@ justify-content:center;
 
 @media (max-width: 1023px) {
   .gaf-clients-heading {
-    font-size: 2rem;
+    font-size: 16px;
     margin-bottom: 44px;
   }
 
@@ -2097,7 +2182,7 @@ justify-content:center;
 
 @media (max-width: 639px) {
   .gaf-clients-heading {
-    font-size: 1.6rem;
+    font-size: 16px;
     margin-bottom: 32px;
   }
 
@@ -2192,7 +2277,7 @@ justify-content:center;
 .gaf-posts-heading {
   color: #ffffff;
   font-size: 2rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.1;
   margin: 0 0 16px;
   /* letter-spacing: -0.01em; */
@@ -2241,6 +2326,12 @@ justify-content:center;
   font-weight: 500;
   font-size: 15px;
   /* flex: 1; */
+}
+
+@media(max-width:425px){
+  .gaf-posts-social-name{
+    font-size: 12px;
+  }
 }
 
 .gaf-posts-divider {
@@ -2486,15 +2577,15 @@ justify-content:center;
 
 .gaf-blogs-heading {
   color: #ffffff;
-  font-size: 2.2rem;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 500;
   letter-spacing: 0.01em;
   margin: 0 0 22px;
 }
 
 .gaf-blogs-subtext {
   color: #f2f4ea;
-  font-size: 1.15rem;
+  font-size: 1rem;
   line-height: 1.6;
   max-width: 780px;
   margin: 0 0 32px;
@@ -2578,7 +2669,7 @@ justify-content:center;
   border: none;
   border-radius: 999px;
   padding: 14px 22px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -2696,15 +2787,25 @@ justify-content:center;
 
 .gaf-blogs-post-title {
   color: #ffffff;
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 500;
   line-height: 1.3;
   margin: 0 0 16px;
 }
 
+@media(max-width:768px){
+  .gaf-blogs-post-title , .gaf-blogs-featured-title{
+    font-size:1.5rem;
+  }
+  
+  .gaf-blogs-post-desc , .gaf-blogs-featured-desc{
+    font-size:13px;
+  }
+}
+
 .gaf-blogs-post-desc {
   color: #b9bcae;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   margin: 0;
   flex: 1;
@@ -2805,15 +2906,15 @@ justify-content:center;
 
 .gaf-blogs-featured-title {
   color: #ffffff;
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 500;
   line-height: 1.35;
   margin: 0 0 14px;
 }
 
 .gaf-blogs-featured-desc {
   color: #b9bcae;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.65;
   margin: 0 0 20px;
 }
@@ -2891,13 +2992,13 @@ justify-content:center;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .gaf-blogs-heading {
-    font-size: 2.1rem;
+    font-size: 1.45rem;
   }
 
   .gaf-blogs-subtext {
-    font-size: 1rem;
+    font-size: 0.95rem;
   }
 
   .gaf-blogs-hero {
@@ -2906,6 +3007,11 @@ justify-content:center;
 
   .gaf-blogs-panel {
     padding: 36px 18px 40px;
+  }
+
+  .gaf-blogs-filter-pill{
+    padding: 9px 18px;
+    font-size:11px;
   }
 
   /* .gaf-blogs-filter-row {
@@ -3222,77 +3328,128 @@ a.gaf-footer-contact-text:hover {
 
 
 
-/* ===== Categories hero component (CategoriesHero.js) ===== */
+/* ===== Categories hero – (green box, bottom-left) ===== */
 
 .gaf-categories-section {
+  --cat-img-h: 240px;               /* image height on small phones */
+
   position: relative;
   width: 100%;
-  min-height: 350px;
+  min-height: clamp(380px, 32vw, 460px);   /* banner height (desktop) */
   overflow: hidden;
 
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;            /* box sits at the bottom */
+  justify-content: flex-start;
 
-  padding: 20px;
+  padding: 0;
+  background: #2f4a22;
 }
 
+/* ---------- Photo: full banner, untouched ---------- */
 .gaf-categories-bg {
   object-fit: cover;
   object-position: center;
   z-index: 0;
 }
 
-.gaf-categories-card {
+/* ---------- Container (lines up with the page content) ---------- */
+.gaf-categories-container {
   position: relative;
   z-index: 2;
+  padding-bottom: 48px;             /* gap between the box and the banner bottom */
+}
 
-  width: 100%;
-  max-width: 1500px;
+/* ---------- Green box ----------
+   Box colour: change the background value
+   Box width:  change max-width              */
+.gaf-categories-card {
+  max-width: 620px;
+  padding: 32px 40px 36px;
 
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: #2f4a22;              /* deep leaf green */
+  border-left: 5px solid #8fc83f;   /* fresh green accent edge */
+  border-radius: 0;
+  box-shadow: 0 14px 34px rgba(20, 35, 12, 0.28);
 
-  border-radius: 20px;
-  padding: 56px 32px;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  text-align: left;
+  display: block;
 }
 
 .gaf-categories-heading {
-  color: #111111;
-  font-size: 2.4rem;
-  font-weight: 800;
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  /* margin: 0 0 16px; */
+  line-height: 1.2;
 }
 
 .gaf-categories-subtext {
-  color: #1c1c1c;
+  margin: 0;
+  max-width: 100%;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 15px;
-  line-height: 1.6;
-  max-width: 720px;
-  margin: 0 auto;
+  line-height: 1.7;
 }
 
-/* ---------- responsive ---------- */
+/* ---------- Tablet ---------- */
+@media (max-width: 991px) {
+  .gaf-categories-section {
+    min-height: 360px;
+  }
 
-@media (max-width: 640px) {
+  .gaf-categories-container {
+    padding-bottom: 32px;
+  }
+
   .gaf-categories-card {
-    padding: 36px 20px;
+    max-width: 520px;
+    padding: 26px 24px 28px;
+  }
+}
+
+/* ---------- Small phones: image on top, green card BELOW it ----------
+   Image height: change --cat-img-h (e.g. 200px / 240px / 280px)        */
+@media (max-width: 575px) {
+  .gaf-categories-section {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+  }
+
+  /* image keeps its own height at the top */
+  .gaf-categories-bg {
+    height: var(--cat-img-h) !important;
+    bottom: auto !important;
+  }
+
+  /* push the card below the image */
+  .gaf-categories-container {
+    width: 100%;
+    max-width: 100%;
+    padding: var(--cat-img-h) 0 0;
+  }
+
+  .gaf-categories-card {
+    max-width: 100%;
+    padding: 22px 18px 24px;
+    box-shadow: none;
   }
 
   .gaf-categories-heading {
-    font-size: 1.8rem;
+    font-size: 1.4rem;
+    margin-bottom: 8px;
   }
 
   .gaf-categories-subtext {
     font-size: 14px;
+    line-height: 1.6;
   }
 }
 
@@ -10782,17 +10939,23 @@ font.goog-text-highlight {
   padding: 25px 0;
 }
 
+/* ===== Portfolio banner – Biotecture-style (green box, bottom-left) ===== */
+
 .portfolio-banner {
+  --pf-img-h: 240px;                 /* image height on small phones */
+
   position: relative;
   width: 100%;
-  min-height: 620px;
+  min-height: clamp(460px, 38vw, 540px);   /* banner height (desktop) */
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;             /* box sits at the bottom */
+  justify-content: flex-start;
   overflow: hidden;
-  padding: 32px 16px;
+  padding: 0;
+  background: #2f4a22;
 }
 
+/* ---------- Photo: full banner, untouched ---------- */
 .portfolio-banner-bg {
   position: absolute;
   inset: 0;
@@ -10801,77 +10964,89 @@ font.goog-text-highlight {
 
 .portfolio-banner-bg-img {
   object-fit: cover;
+  object-position: center;
 }
 
+/* ---------- Container (lines up with the page content) ---------- */
 .portfolio-banner-container {
   position: relative;
   z-index: 1;
   width: 90%;
-  max-width: 1400px;
   margin: 0 auto;
-  display: flex;
-  justify-content: center;
+  padding-bottom: 48px;              /* gap between the box and the banner bottom */
+  display: block;
 }
 
-/* frosted-glass card overlay */
+/* ---------- Green box ----------
+   Box colour: change the background value
+   Box width:  change max-width              */
 .portfolio-banner-card {
   width: 100%;
-  max-width: 1400px;
-  padding: 64px 40px;
-  border-radius: 28px;
-  text-align: center;
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  max-width: 640px;
+  padding: 34px 40px 38px;
+
+  background: #2f4a22;               /* deep leaf green */
+  border-left: 5px solid #8fc83f;    /* fresh green accent edge */
+  border-radius: 0;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  box-shadow: 0 14px 34px rgba(20, 35, 12, 0.28);
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  text-align: left;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .portfolio-banner-eyebrow {
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #14140f;
-  font-size: 32px;
+  color: #b9e36a;                    /* light green accent */
+  font-size: 14px;
   font-weight: 600;
+  margin-bottom: 8px;
 }
 
 .portfolio-banner-title {
-  max-width: 780px;
-  margin: 0 0 20px;
-  font-size: 30px;
-  line-height: 1.25;
-  margin-top: 10px;
+  max-width: 100%;
+  margin: 0 0 14px;
+  font-size: clamp(20px, 1.9vw, 28px);
+  line-height: 1.3;
   font-weight: 500;
-  color: #252525;
-  font-style: italic;
+  color: #ffffff;
+  font-style: normal;
 }
 
 .portfolio-banner-desc {
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.6;
-  color: #2b2b24;
-  max-width: 800px;
-  margin: 0 0 32px;
+  max-width: 100%;
+  margin: 0 0 22px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.85);
 }
 
+/* ---------- CTA button on the green box ---------- */
 .portfolio-banner-cta {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  background: #1c2a13;
-  color: #f4f2ea;
+  background: #f7f5ec;
+  color: #2f4a22;
   font-size: 15px;
   font-weight: 500;
-  padding: 10px 10px 10px 24px;
+  padding: 8px 8px 8px 24px;
   border-radius: 999px;
   text-decoration: none;
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .portfolio-banner-cta:hover {
-  background: #263c19;
+  background: #ffffff;
   transform: translateY(-1px);
 }
 
@@ -10882,27 +11057,78 @@ font.goog-text-highlight {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #ffffff;
-  color: #1c2a13;
+  background: #66711e;
+  color: #ffffff;
 }
 
-/* ---- responsive ---- */
-@media (max-width: 768px) {
+/* ---------- Tablet ---------- */
+@media (max-width: 991px) {
+  .portfolio-banner {
+    min-height: 420px;
+  }
+
+  .portfolio-banner-container {
+    padding-bottom: 32px;
+  }
+
   .portfolio-banner-card {
-    padding: 40px 20px;
-    border-radius: 20px;
+    max-width: 540px;
+    padding: 26px 24px 30px;
+  }
+}
+
+/* ---------- Small phones: image on top, green card BELOW it ----------
+   Image height: change --pf-img-h (e.g. 200px / 240px / 280px)        */
+@media (max-width: 575px) {
+  .portfolio-banner {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+  }
+
+  /* image keeps its own height at the top */
+  .portfolio-banner-bg {
+    height: var(--pf-img-h);
+    bottom: auto;
+  }
+
+  /* push the card below the image */
+  .portfolio-banner-container {
+    width: 100%;
+    max-width: 100%;
+    padding: var(--pf-img-h) 0 0;
+  }
+
+  .portfolio-banner-card {
+    max-width: 100%;
+    padding: 22px 18px 24px;
+    box-shadow: none;
   }
 
   .portfolio-banner-eyebrow {
-    font-size: 24px;
+    font-size: 13px;
   }
 
   .portfolio-banner-title {
-    font-size: 22px;
+    font-size: 20px;
+    margin-bottom: 10px;
   }
 
   .portfolio-banner-desc {
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+
+  .portfolio-banner-cta {
+    font-size: 13px;
+    padding: 6px 6px 6px 18px;
+  }
+
+  .portfolio-banner-cta-icon {
+    width: 26px;
+    height: 26px;
   }
 }
 
@@ -13024,11 +13250,17 @@ font.goog-text-highlight {
 }
 
 .latestVideosTitle {
-  font-weight: 600;
+  font-weight: 400;
   font-size: clamp(1.75rem, 2.4vw, 2.5rem);
   line-height: 1.15;
   margin: 0 0 0.75rem;
   color: #111111;
+}
+
+@media(max-width:768px){
+  .latestVideosTitle{
+    font-size: 20px;
+  }
 }
 
 .latestVideosDescription {
@@ -13051,6 +13283,13 @@ font.goog-text-highlight {
   text-decoration: none;
   white-space: nowrap;
   transition: transform 0.15s ease, background 0.15s ease;
+}
+
+@media(max-width:768px){
+  .latestVideosCta{
+    padding: .55rem 0.6rem;
+    font-size: .8rem;
+  }
 }
 
 .latestVideosCta:hover {
@@ -15383,7 +15622,7 @@ img {
 
 
 
-@media (max-width:768px){
+
 .floating-social-bar{
     top: unset;
     bottom: 20px;
@@ -15392,7 +15631,7 @@ img {
 .floating-icon-insta , .floating-icon-facebook , .floating-icon-twitter{
     display:none;
 }
-}
+
 
 
 nav .breadcrumb , .contact-breadcrumb {

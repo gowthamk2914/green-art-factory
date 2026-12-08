@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useSelector } from "react-redux";
-import Link from "next/link";
 
 const DEFAULT_TITLE =
   "Creating Living Spaces Inspired By Nature, Designed For Modern Living";
@@ -15,7 +14,7 @@ export default function PortfolioBanner({
   description,
   ctaLabel,
   ctaHref,
-  backgroundImage = "/images/portfolio-hero-banner.jpg",
+  backgroundImage = "/images/gaf-portfolio-banner.png",
 }) {
   // Fallback chain: explicit prop > Redux store (data.section) > hardcoded
   // default. This means the banner renders correctly whether a parent
@@ -38,15 +37,14 @@ export default function PortfolioBanner({
           alt="portfolio banner background"
           fill
           priority
+          sizes="100vw"
           className="portfolio-banner-bg-img"
         />
       </div>
 
-      <div className="portfolio-banner-container">
+      <div className="container portfolio-banner-container">
         <div className="portfolio-banner-card">
           <span className="portfolio-banner-eyebrow">{finalEyebrow}</span>
-
-          
 
           <h1 className="portfolio-banner-title">{finalTitle}</h1>
 
