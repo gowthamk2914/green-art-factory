@@ -5,6 +5,8 @@ import { useSelector } from "react-redux";
 import Image from "next/image";
 import Link from "next/link";
 
+const SPEED_PX_PER_SECOND = 50; // marquee speed, higher = faster
+
 function ProjectCard({ project }) {
   return (
     <Link href={project.href} className="projectDetailRelatedCard">
@@ -32,10 +34,6 @@ export default function ProjectDetailRelatedProjects() {
   const project = useSelector((state) => state.ProjectDetail?.data);
 
   // Map the API's related-project shape onto what ProjectCard expects.
-  // Original mock pointed `href` at a /products/* collection page with a
-  // static "Collection" label — these are actual related *projects*, so
-  // `href` goes to the project's own detail page and the label uses its
-  // category instead.
   const relatedProjects = (project?.related ?? []).map((item) => ({
     slug: item.slug,
     label: item.category?.name,
@@ -45,42 +43,58 @@ export default function ProjectDetailRelatedProjects() {
   }));
 
   const containerRef = useRef(null);
-  const trackRef = useRef(null);
-  const [isOverflowing, setIsOverflowing] = useState(false);
+  const groupRef = useRef(null);
 
-  // Only run the infinite marquee when the cards genuinely don't fit the
-  // viewport. On wide screens where all cards already fit, the row just
-  // sits still — looping a row that already fits would mean pointlessly
-  // sliding cards off-screen with empty space behind them.
-  //
-  // Re-checks when the related-project count changes (e.g. navigating
-  // from one project detail page to another with a different number of
-  // related projects), not just on window resize.
+  // How many times the card list is repeated inside ONE group, so that a
+  // single group is always at least as wide as the screen. Two identical
+  // groups are rendered, so translateX(-50%) loops with no gap or jump.
+  const [repeat, setRepeat] = useState(1);
+  const [duration, setDuration] = useState(30);
+
   useEffect(() => {
-    function checkOverflow() {
-      if (!containerRef.current || !trackRef.current) return;
-      // Track is duplicated when overflowing (see render below), so
-      // measure against half its scrollWidth to get the TRUE single-set
-      // width for this comparison.
-      const singleSetWidth = isOverflowing
-        ? trackRef.current.scrollWidth / 2
-        : trackRef.current.scrollWidth;
-      setIsOverflowing(singleSetWidth > containerRef.current.clientWidth);
+    function measure() {
+      if (!containerRef.current || !groupRef.current) return;
+
+      const viewportWidth = containerRef.current.clientWidth;
+      const groupWidth = groupRef.current.scrollWidth;
+      if (!groupWidth || !viewportWidth) return;
+
+      // Width of the card list once, whatever the current repeat is
+      const singleSetWidth = groupWidth / repeat;
+      const needed = Math.max(1, Math.ceil(viewportWidth / singleSetWidth));
+
+      if (needed !== repeat) {
+        setRepeat(needed);
+        return; // re-measures after the repeat count is applied
+      }
+
+      // Keep the same scroll speed on every screen size
+      setDuration(Math.max(10, groupWidth / SPEED_PX_PER_SECOND));
     }
 
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-    return () => window.removeEventListener("resize", checkOverflow);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relatedProjects.length]);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [relatedProjects.length, repeat]);
 
   if (relatedProjects.length === 0) return null;
 
-  // Cards rendered twice back-to-back so the marquee can loop seamlessly
-  // (translateX(-50%) lands exactly on the start of the second copy).
-  const marqueeItems = isOverflowing
-    ? [...relatedProjects, ...relatedProjects]
-    : relatedProjects;
+  const renderGroup = (groupKey, ref, hidden) => (
+    <div
+      className="projectDetailRelatedGroup"
+      ref={ref}
+      aria-hidden={hidden ? "true" : undefined}
+    >
+      {Array.from({ length: repeat }).flatMap((_, copy) =>
+        relatedProjects.map((item) => (
+          <ProjectCard
+            key={`${groupKey}-${copy}-${item.slug}`}
+            project={item}
+          />
+        ))
+      )}
+    </div>
+  );
 
   return (
     <section className="projectDetailRelatedSection" aria-label="Related projects">
@@ -90,14 +104,11 @@ export default function ProjectDetailRelatedProjects() {
 
       <div className="projectDetailRelatedViewport" ref={containerRef}>
         <div
-          className={`projectDetailRelatedTrack${
-            isOverflowing ? " isMarquee" : ""
-          }`}
-          ref={trackRef}
+          className="projectDetailRelatedTrack"
+          style={{ animationDuration: `${duration}s` }}
         >
-          {marqueeItems.map((project, index) => (
-            <ProjectCard key={`${project.slug}-${index}`} project={project} />
-          ))}
+          {renderGroup("a", groupRef, false)}
+          {renderGroup("b", null, true)}
         </div>
       </div>
     </section>

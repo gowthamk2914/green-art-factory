@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { FaWhatsapp } from "react-icons/fa";
 
 /**
  * Content for both tabs. Swap the `image` paths for your own assets
@@ -63,6 +64,14 @@ const DATA = {
     },
   ],
 };
+
+const WHATSAPP_NUMBER = "971569588315";
+
+function getWhatsappLink(item) {
+  const message = `Hi, I'm interested in ${item.title} ${item.accent}.`;
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
 
 export default function ServicesTypes() {
   const searchParams = useSearchParams();
@@ -164,6 +173,15 @@ export default function ServicesTypes() {
                   <span className="service-type-title-accent">{item.accent}</span>
                 </h3>
                 <p className="service-type-text">{item.text}</p>
+                <a
+    href={getWhatsappLink(item)}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="service-type-cta"
+  >
+    <FaWhatsapp aria-hidden="true" />
+    Chat on WhatsApp
+  </a>
               </div>
             </div>
           </div>

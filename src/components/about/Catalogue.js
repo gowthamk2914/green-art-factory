@@ -106,7 +106,7 @@ function triggerDownload(href, filename) {
 
 // One independent flipbook viewer, with its own page state, width tracking
 // and fullscreen handling, so several can be shown on the page at once.
-function CatalogueViewer({ catalogue }) {
+function CatalogueViewer({ catalogue,basePageWidth = MAX_PAGE_WIDTH }) {
   const containerRef = useRef(null);
   const bookRef = useRef(null);
 
@@ -130,7 +130,8 @@ function CatalogueViewer({ catalogue }) {
     return () => observer.disconnect();
   }, []);
 
-const maxPageWidth = isFullscreen ? MAX_PAGE_WIDTH_FULLSCREEN : MAX_PAGE_WIDTH;
+const maxPageWidth = isFullscreen ? MAX_PAGE_WIDTH_FULLSCREEN : basePageWidth;
+
 
 const isSpread = !isFullscreen && containerWidth > 720;
 
@@ -339,6 +340,15 @@ export default function AnimatedCatalogue({
     }
   };
 
+    // Layout depends on how many catalogues there are:
+  // 1, 2 and 3 get their own design, 4 or more use the normal 4-per-row grid.
+  const count = catalogues.length;
+  const layout = count >= 4 ? "many" : String(count);
+
+  // Book page width per layout (bigger when there are fewer books)
+  const PAGE_WIDTH_BY_LAYOUT = { "1": 380, "2": 320, "3": 260, many: MAX_PAGE_WIDTH };
+  const basePageWidth = PAGE_WIDTH_BY_LAYOUT[layout] ?? MAX_PAGE_WIDTH;
+
   return (
     <section className="catalogue-section">
 
@@ -407,9 +417,13 @@ export default function AnimatedCatalogue({
         <p className="catalogue-status">No catalogues available yet.</p>
       )}
 
-      <div className="catalogue-blocks">
+            <div className={`catalogue-blocks catalogue-blocks--${layout}`}>
         {catalogues.map((cat) => (
-          <CatalogueViewer key={cat.id} catalogue={cat} />
+          <CatalogueViewer
+            key={cat.id}
+            catalogue={cat}
+            basePageWidth={basePageWidth}
+          />
         ))}
       </div>
       </div>
