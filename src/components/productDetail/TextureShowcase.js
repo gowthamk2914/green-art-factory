@@ -23,7 +23,7 @@ function TextureCard({ item }) {
             href={item.gallery_url}
             className="textureShowcaseGalleryBtn"
           >
-            View Gallery
+            View Variant
           </Link>
         )}
       </div>

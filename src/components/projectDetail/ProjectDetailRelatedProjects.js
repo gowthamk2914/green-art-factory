@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import Image from "next/image";
 import Link from "next/link";
 
-const SPEED_PX_PER_SECOND = 50; // marquee speed, higher = faster
+const AUTO_ADVANCE_MS = 10000; // move one card every 10 seconds
+const SLIDE_MS = 700;          // duration of one slide (keep in sync with the CSS)
 
 function ProjectCard({ project }) {
   return (
@@ -42,47 +43,113 @@ export default function ProjectDetailRelatedProjects() {
     href: item.cta_url,
   }));
 
-  const containerRef = useRef(null);
-  const groupRef = useRef(null);
+  const count = relatedProjects.length;
 
-  // How many times the card list is repeated inside ONE group, so that a
-  // single group is always at least as wide as the screen. Two identical
-  // groups are rendered, so translateX(-50%) loops with no gap or jump.
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const indexRef = useRef(0);
+  const lockedRef = useRef(false);
+
+  // repeat = how many times the card list is repeated inside ONE group so a
+  // group is always at least as wide as the screen. Two identical groups are
+  // rendered, so jumping from index G back to 0 is invisible.
   const [repeat, setRepeat] = useState(1);
-  const [duration, setDuration] = useState(30);
+  const [step, setStep] = useState(0);        // card width + gap, in px
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
 
+  const groupSize = count * repeat;           // cards in one group
+
+  const setIdx = (value) => {
+    indexRef.current = value;
+    setIndex(value);
+  };
+
+  // Measure the card step and how many repeats are needed to fill the screen
   useEffect(() => {
     function measure() {
-      if (!containerRef.current || !groupRef.current) return;
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      const firstCard = track?.querySelector(".projectDetailRelatedCard");
+      if (!viewport || !firstCard || count === 0) return;
 
-      const viewportWidth = containerRef.current.clientWidth;
-      const groupWidth = groupRef.current.scrollWidth;
-      if (!groupWidth || !viewportWidth) return;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const cardStep = firstCard.offsetWidth + gap;
+      const needed = Math.max(1, Math.ceil(viewport.clientWidth / (cardStep * count)));
 
-      // Width of the card list once, whatever the current repeat is
-      const singleSetWidth = groupWidth / repeat;
-      const needed = Math.max(1, Math.ceil(viewportWidth / singleSetWidth));
-
-      if (needed !== repeat) {
-        setRepeat(needed);
-        return; // re-measures after the repeat count is applied
-      }
-
-      // Keep the same scroll speed on every screen size
-      setDuration(Math.max(10, groupWidth / SPEED_PX_PER_SECOND));
+      setStep(cardStep);
+      setRepeat(needed);
     }
 
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [relatedProjects.length, repeat]);
+  }, [count, repeat]);
 
-  if (relatedProjects.length === 0) return null;
+  // Hold clicks briefly so fast double-clicks can't break the loop
+  const lock = () => {
+    lockedRef.current = true;
+    setTimeout(() => {
+      lockedRef.current = false;
+    }, SLIDE_MS + 100);
+  };
 
-  const renderGroup = (groupKey, ref, hidden) => (
+  const next = useCallback(() => {
+    if (lockedRef.current || groupSize === 0) return;
+    lock();
+    setAnimate(true);
+    setIdx(indexRef.current + 1);
+  }, [groupSize]);
+
+  const prev = useCallback(() => {
+    if (lockedRef.current || groupSize === 0) return;
+    lock();
+
+    if (indexRef.current === 0) {
+      // jump (without animation) to the identical spot in the second group,
+      // then slide back one card
+      setAnimate(false);
+      setIdx(groupSize);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setAnimate(true);
+          setIdx(groupSize - 1);
+        })
+      );
+    } else {
+      setAnimate(true);
+      setIdx(indexRef.current - 1);
+    }
+  }, [groupSize]);
+
+  // After sliding into the second group, silently reset to the first group
+  const handleTransitionEnd = (e) => {
+    if (e.target !== trackRef.current) return;
+    if (indexRef.current >= groupSize) {
+      setAnimate(false);
+      setIdx(indexRef.current - groupSize);
+    }
+  };
+
+  // One card every 10 seconds, always forward (paused on hover / focus)
+  useEffect(() => {
+    if (isPaused || count < 1) return;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduceMotion) return;
+
+    const timer = setInterval(next, AUTO_ADVANCE_MS);
+    return () => clearInterval(timer);
+  }, [isPaused, count, next]);
+
+  if (count === 0) return null;
+
+  const renderGroup = (groupKey, hidden) => (
     <div
       className="projectDetailRelatedGroup"
-      ref={ref}
       aria-hidden={hidden ? "true" : undefined}
     >
       {Array.from({ length: repeat }).flatMap((_, copy) =>
@@ -98,17 +165,77 @@ export default function ProjectDetailRelatedProjects() {
 
   return (
     <section className="projectDetailRelatedSection" aria-label="Related projects">
-      <h2 className="projectDetailRelatedTitle">
-        Related <span className="projectDetailRelatedTitleAccent">Projects</span>
-      </h2>
+      <div className="projectDetailRelatedHeader">
+        <h2 className="projectDetailRelatedTitle">
+          Related <span className="projectDetailRelatedTitleAccent">Projects</span>
+        </h2>
 
-      <div className="projectDetailRelatedViewport" ref={containerRef}>
+        <div className="projectDetailRelatedArrows">
+          <button
+            type="button"
+            className="projectDetailRelatedArrow"
+            onClick={prev}
+            aria-label="Previous project"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className="projectDetailRelatedArrow"
+            onClick={next}
+            aria-label="Next project"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="projectDetailRelatedViewport"
+        ref={viewportRef}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+      >
         <div
           className="projectDetailRelatedTrack"
-          style={{ animationDuration: `${duration}s` }}
+          ref={trackRef}
+          onTransitionEnd={handleTransitionEnd}
+          style={{
+            transform: `translate3d(${-index * step}px, 0, 0)`,
+            transition: animate
+              ? `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+              : "none",
+          }}
         >
-          {renderGroup("a", groupRef, false)}
-          {renderGroup("b", null, true)}
+          {renderGroup("a", false)}
+          {renderGroup("b", true)}
         </div>
       </div>
     </section>

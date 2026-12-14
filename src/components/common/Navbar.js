@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FiSearch, FiX } from "react-icons/fi";
+import { FiSearch, FiX, FiShoppingBag } from "react-icons/fi";
 import { FaInstagram, FaWhatsapp, FaFacebookF } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { IoChevronDownOutline } from "react-icons/io5";
 import { RxHamburgerMenu } from "react-icons/rx";
 import FilterPanel from "./FilterPanel";
 import { switchToLanguage, getCurrentLanguage } from "./GoogleTranslate";
+
+const SHOP_URL = "https://greener.ae";
 
 // Single source of truth for the nav links — used by both the desktop
 // row and the mobile slide-in menu, so adding a link only means editing
@@ -24,7 +26,6 @@ const NAV_LINKS = [
   { href: "/products-list", label: "Products", match: ["/products"] },
   { href: "/services", label: "Services" },
   { href: "/blogs", label: "Blogs", match: ["/blog"] },
-  { href: "/careers", label: "Careers" },
   { href: "/contact", label: "Contact us" },
 ];
 
@@ -104,7 +105,7 @@ const Navbar = () => {
           {/* Menu — desktop only, hidden below lg */}
 
           <nav
-            className="hidden items-center gap-10 lg:flex"
+            className="hidden items-center gap-10 header-menu-items-wrapper"
             aria-label="Main navigation"
           >
             {NAV_LINKS.map((link) => {
@@ -125,6 +126,8 @@ const Navbar = () => {
                 </Link>
               );
             })}
+
+           
           </nav>
 
           <div className="navbar-icon-wrapper flex items-center gap-4">
@@ -143,6 +146,19 @@ const Navbar = () => {
 
             {/* Language switcher — drives the Google Translate widget.
                 "notranslate" keeps Google from translating EN/عربي themselves. */}
+
+                 {/* Shop Now — external store, opens in a new tab */}
+            <a
+              href={SHOP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shopNowBtn"
+            >
+              <FiShoppingBag size={16} aria-hidden="true" />
+              <span>Shop Now</span>
+            </a>
+
+
             <div className="notranslate flex items-center gap-1 rounded-full border border-[#7A8C2F]/30 p-1 text-[13px] font-medium">
               <button
                 type="button"
@@ -177,7 +193,7 @@ const Navbar = () => {
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Open menu"
               aria-expanded={isMobileMenuOpen}
-              className={`mobileMenuTrigger lg:hidden ${isMobileMenuOpen ? "mobileMenuTriggerOpen" : ""}`}
+              className={`mobileMenuTrigger ${isMobileMenuOpen ? "mobileMenuTriggerOpen" : ""}`}
             >
               <span className="mobileMenuTriggerBar" />
               <span className="mobileMenuTriggerBar" />
@@ -237,6 +253,18 @@ const Navbar = () => {
               </Link>
             );
           })}
+
+          {/* Shop Now — mobile */}
+          <a
+            href={SHOP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="shopNowBtn mobileMenuShop"
+          >
+            <FiShoppingBag size={18} aria-hidden="true" />
+            <span>Shop Now</span>
+          </a>
         </nav>
 
         <div className="mobileMenuFooter">

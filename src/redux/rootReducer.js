@@ -21,6 +21,7 @@ import CataloguesReducer from "./Catalogue/reducer";
 import YoutubeVideosReducer from "./YoutubeVideos/reducer";
 import HomeHeroReducer from "./HomeHero/reducer";
 import InstagramLinksReducer from "./InstagramLinks/reducer"; 
+import VariantPageReducer from "./VariantPage/reducer";
 
 
 
@@ -47,6 +48,7 @@ const rootReducer = combineReducers({
   YoutubeVideos: YoutubeVideosReducer,
   HomeHero: HomeHeroReducer,
   InstagramLinks: InstagramLinksReducer,
+  VariantPage: VariantPageReducer,
 });
 
 export default rootReducer;

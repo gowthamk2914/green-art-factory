@@ -109,7 +109,7 @@ body.mobileMenuLockScroll {
   cursor: pointer;
 }
 
-@media(min-width: 1024px){
+@media(min-width: 1200px){
   .mobileMenuTrigger{
     display: none;
   }
@@ -324,8 +324,128 @@ body.mobileMenuLockScroll {
   }
 }
 
+/* ==========================================================================
+   Shop Now button (header + mobile menu)
+   ========================================================================== */
+
+.shopNowBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: #5e671f;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.shopNowBtn:hover {
+  background: #4a5218;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(94, 103, 31, 0.35);
+}
+
+.shopNowBtn:focus-visible {
+  outline: 2px solid #5e671f;
+  outline-offset: 3px;
+}
+
+/* full-width button inside the mobile menu */
+.mobileMenuShop {
+  justify-content: center;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px 22px;
+  font-size: 16px;
+}
+
+/* ==========================================================================
+   Light line animation – a soft diagonal shine sweeps across the button
+   every few seconds (and again, faster, on hover).
+   Applied to the Shop Now button and the main green buttons on the site.
+   ========================================================================== */
+
+.shopNowBtn,
+.home-banner-btn,
+.portfolio-banner-cta,
+.variant-btn--primary,
+.service-type-cta,
+.catalogue-download-btn--all {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.shopNowBtn::after,
+.home-banner-btn::after,
+.portfolio-banner-cta::after,
+.variant-btn--primary::after,
+.service-type-cta::after,
+.catalogue-download-btn--all::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-150%) skewX(-20deg);
+  animation: btnLightLine 4.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.shopNowBtn:hover::after,
+.home-banner-btn:hover::after,
+.portfolio-banner-cta:hover::after,
+.variant-btn--primary:hover::after,
+.service-type-cta:hover::after,
+.catalogue-download-btn--all:hover::after {
+  animation-duration: 1.4s;
+}
+
+@keyframes btnLightLine {
+  0% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+  35%,
+  100% {
+    transform: translateX(450%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shopNowBtn::after,
+  .home-banner-btn::after,
+  .portfolio-banner-cta::after,
+  .variant-btn--primary::after,
+  .service-type-cta::after,
+  .catalogue-download-btn--all::after {
+    animation: none;
+    display: none;
+  }
+
+  .shopNowBtn {
+    transition: none;
+  }
+}
 
 
+@media(min-width:1200px){
+  .header-menu-items-wrapper{
+    display:flex;
+  }
+}
 
 /* ============================================================
    Hero banner – (light green box, bottom-left)
@@ -367,7 +487,7 @@ body.mobileMenuLockScroll {
 .hero-slide-content {
   max-width: 670px;
   padding: 22px 20px 24px;
-  background: rgb(98 129 83);              /* light green card, no left line */
+  background: #81894c;              /* light green card, no left line */
   border: none;
   /* border-radius: 10px; */
   box-shadow: 0 14px 34px rgba(20, 35, 12, 0.18);
@@ -397,13 +517,13 @@ body.mobileMenuLockScroll {
 
 /* ---------- CTA button on the light card ---------- */
 .hero-slide-content .home-banner-btn {
-  color: #628153;
+  color: #81894c;
   background: #ffffff;
 }
 
 .hero-slide-content .home-banner-btn-arrow-wrapper {
   color: #ffffff;
-  background: #628153;
+  background: #81894c;
 }
 
 .banner-discount-text {
@@ -12106,7 +12226,7 @@ font.goog-text-highlight {
 
 .relatedProductsTitle {
   font-weight: 700;
-  font-size: clamp(2rem, 4vw, 2.85rem);
+  font-size: clamp(2rem, 4vw, 1.85rem);
   line-height: 1.15;
   margin: 0 0 clamp(1.5rem, 4vw, 2.5rem);
   padding: 0 clamp(1.25rem, 5vw, 3rem);
@@ -13940,7 +14060,7 @@ font.goog-text-highlight {
 .projectDetailHeroOverlayPanel {
   position: absolute;
   left: clamp(1.25rem, 5vw, 3rem);
-  bottom: clamp(1.25rem, 4vw, 2.5rem);
+  bottom: clamp(1.25rem, 4vw, 4.5rem);
   top: auto;
   transform: none;
 
@@ -13966,7 +14086,7 @@ font.goog-text-highlight {
 
 .projectDetailHeroTitle {
   margin: 0;
-  font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+  font-size: clamp(1.2rem, 2.4vw, 1.35rem);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: 0.01em;
@@ -15311,12 +15431,22 @@ font.goog-text-highlight {
   overflow: hidden;
 }
 
-.projectDetailRelatedTitle {
-  margin: 0 0 1.75rem;
-  padding: 0 clamp(1.25rem, 5vw, 3rem);
+/* ==========================================================================
+   Heading row — title on the left, arrows on the right
+   ========================================================================== */
+
+.projectDetailRelatedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   max-width: 1600px;
-  margin-left: auto;
-  margin-right: auto;
+  margin: 0 auto 1.75rem;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
+}
+
+.projectDetailRelatedTitle {
+  margin: 0;
   font-size: clamp(1.8rem, 3.6vw, 2.6rem);
   font-weight: 800;
   color: #14140f;
@@ -15326,43 +15456,65 @@ font.goog-text-highlight {
   color: #5a6b2f;
 }
 
+/* ---------- arrows ---------- */
+
+.projectDetailRelatedArrows {
+  display: flex;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.projectDetailRelatedArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(76, 107, 47, 0.45);
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4c6b2f;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.projectDetailRelatedArrow:hover {
+  background: #4c6b2f;
+  border-color: #4c6b2f;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.projectDetailRelatedArrow:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 3px;
+}
+
 /* ==========================================================================
-   Viewport — full width, so cards run edge to edge with no empty space
+   Viewport + track — the track slides one card at a time and loops
    ========================================================================== */
 
 .projectDetailRelatedViewport {
   width: 100%;
   overflow: hidden;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
 }
 
-/* Two identical groups side by side; the track slides left by exactly
-   one group (-50%), then restarts, so the loop never shows a gap. */
+/* Two identical groups side by side; the JS resets from the second group
+   back to the first without animation, so the loop never shows a jump. */
 .projectDetailRelatedTrack {
   display: flex;
   width: max-content;
-  animation: projectDetailRelatedMarquee 30s linear infinite; /* duration is set from JS */
+  will-change: transform;
 }
 
 .projectDetailRelatedGroup {
   display: flex;
   flex: 0 0 auto;
   gap: 1.25rem;
-  padding-right: 1.25rem;   /* same as gap, keeps the spacing even at the loop point */
-}
-
-@keyframes projectDetailRelatedMarquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .projectDetailRelatedTrack {
-    animation: none;
-  }
+  padding-right: 1.25rem;   /* same as gap, keeps spacing even at the loop point */
 }
 
 /* ==========================================================================
@@ -15437,8 +15589,19 @@ font.goog-text-highlight {
     width: 220px;
     height: 320px;
   }
+
+  .projectDetailRelatedArrow {
+    width: 38px;
+    height: 38px;
+  }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .projectDetailRelatedArrow,
+  .projectDetailRelatedCardImage {
+    transition: none;
+  }
+}
 
 
 
@@ -16761,18 +16924,6 @@ nav .breadcrumb , .contact-breadcrumb {
   background-color: var(--swatch);
   overflow: hidden;
   transition: background-color 0.35s ease;
-}
-
-/* soft mossy texture over the colour */
-.variant-color-preview-swatch::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.22) 0 2px, transparent 3px),
-    radial-gradient(circle at 70% 60%, rgba(0, 0, 0, 0.16) 0 2px, transparent 3px),
-    radial-gradient(circle at 45% 80%, rgba(255, 255, 255, 0.16) 0 2px, transparent 3px);
-  background-size: 22px 22px, 30px 30px, 26px 26px;
 }
 
 .variant-color-preview-name {
