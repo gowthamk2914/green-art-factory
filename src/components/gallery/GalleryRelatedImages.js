@@ -1,27 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 const FALLBACK_IMAGE = "/images/product-detail-common-img.png";
+const AUTO_ADVANCE_MS = 10000; // move one card every 10 seconds
+const SLIDE_MS = 700;          // duration of one slide (keep in sync with the CSS)
 
 function RelatedImageCard({ item }) {
   return (
     <Link href={item.href} className="relatedImagesCard">
-      <div className="relatedImagesImageFrame">
-        <Image
-          src={item.image || FALLBACK_IMAGE}
-          alt={item.name}
-          fill
-          sizes="(max-width: 640px) 70vw, 280px"
-          className="relatedImagesImage"
-        />
-        <div className="relatedImagesOverlay" />
-        <div className="relatedImagesCaption">
-          <span className="relatedImagesLabel">{item.collection}</span>
-          <h3 className="relatedImagesName">{item.name}</h3>
-        </div>
+      <Image
+        src={item.image || FALLBACK_IMAGE}
+        alt={item.name}
+        fill
+        sizes="(max-width: 640px) 70vw, 300px"
+        className="relatedImagesImage"
+      />
+      <div className="relatedImagesOverlay" />
+      <div className="relatedImagesCaption">
+        <span className="relatedImagesLabel">{item.collection}</span>
+        <h3 className="relatedImagesName">{item.name}</h3>
       </div>
     </Link>
   );
@@ -32,12 +32,6 @@ export default function GalleryRelatedImages({
   currentVariantSlug,
   title = "Related Images",
 }) {
-  const trackRef = useRef(null);
-  const autoplayRef = useRef(null);
-
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
   // ============================================================
   // Build the cards from the loaded product's variants.
   // Every other variant of the same product is shown; the one the
@@ -69,181 +63,295 @@ export default function GalleryRelatedImages({
     }));
   }, [product, currentVariantSlug]);
 
-  // Reset scroll position when the user moves to another variant
+  const count = items.length;
+
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const indexRef = useRef(0);
+  const lockedRef = useRef(false);
+  const touchStartX = useRef(null);
+
+  // repeat = how many times the card list is repeated inside ONE group so a
+  // group is always at least as wide as the screen. Two identical groups are
+  // rendered, so jumping from index G back to 0 is invisible.
+  const [repeat, setRepeat] = useState(1);
+  const [step, setStep] = useState(0); // card width + gap, in px
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true); // the pause / play button
+
+  const groupSize = count * repeat;
+
+  const setIdx = (value) => {
+    indexRef.current = value;
+    setIndex(value);
+  };
+
+  // Back to the first card when the user moves to another variant
   useEffect(() => {
-    const track = trackRef.current;
-    if (track) track.scrollTo({ left: 0 });
+    setAnimate(false);
+    setIdx(0);
   }, [currentVariantSlug]);
 
+  // Measure the card step and how many repeats are needed to fill the screen
   useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
+    function measure() {
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      const firstCard = track?.querySelector(".relatedImagesCard");
+      if (!viewport || !firstCard || count === 0) return;
 
-    function updateScrollState() {
-      const { scrollLeft, scrollWidth, clientWidth } = track;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const cardStep = firstCard.offsetWidth + gap;
+      const needed = Math.max(
+        1,
+        Math.ceil(viewport.clientWidth / (cardStep * count))
+      );
 
-      setCanScrollLeft(scrollLeft > 4);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 4);
+      setStep(cardStep);
+      setRepeat(needed);
     }
 
-    updateScrollState();
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [count, repeat]);
 
-    track.addEventListener("scroll", updateScrollState, {
-      passive: true,
-    });
+  // Hold clicks briefly so fast double-clicks can't break the loop
+  const lock = () => {
+    lockedRef.current = true;
+    setTimeout(() => {
+      lockedRef.current = false;
+    }, SLIDE_MS + 100);
+  };
 
-    const resizeObserver = new ResizeObserver(updateScrollState);
-    resizeObserver.observe(track);
+  const next = useCallback(() => {
+    if (lockedRef.current || groupSize === 0) return;
+    lock();
+    setAnimate(true);
+    setIdx(indexRef.current + 1);
+  }, [groupSize]);
 
-    return () => {
-      track.removeEventListener("scroll", updateScrollState);
-      resizeObserver.disconnect();
-    };
-  }, [items]);
+  const prev = useCallback(() => {
+    if (lockedRef.current || groupSize === 0) return;
+    lock();
 
-  // ============================================================
-  // Automatic sliding
-  // ============================================================
+    if (indexRef.current === 0) {
+      // jump (without animation) to the identical spot in the second group,
+      // then slide back one card
+      setAnimate(false);
+      setIdx(groupSize);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setAnimate(true);
+          setIdx(groupSize - 1);
+        })
+      );
+    } else {
+      setAnimate(true);
+      setIdx(indexRef.current - 1);
+    }
+  }, [groupSize]);
+
+  // Jump to the card behind a dot
+  const goTo = useCallback(
+    (cardIndex) => {
+      if (lockedRef.current || groupSize === 0) return;
+      const current = indexRef.current;
+      const target = current - (current % count) + cardIndex;
+      if (target === current) return;
+      lock();
+      setAnimate(true);
+      setIdx(target);
+    },
+    [count, groupSize]
+  );
+
+  // After sliding into the second group, silently reset to the first group
+  const handleTransitionEnd = (e) => {
+    if (e.target !== trackRef.current) return;
+    if (indexRef.current >= groupSize) {
+      setAnimate(false);
+      setIdx(indexRef.current - groupSize);
+    }
+  };
+
+  // One card every 10 seconds (stops when paused or hovered)
   useEffect(() => {
-    const track = trackRef.current;
-    if (!track || items.length <= 1) return;
+    if (!isPlaying || isHovered || count < 1) return;
 
-    const startAutoplay = () => {
-      clearInterval(autoplayRef.current);
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduceMotion) return;
 
-      autoplayRef.current = setInterval(() => {
-        const maxScroll = track.scrollWidth - track.clientWidth;
+    const timer = setInterval(next, AUTO_ADVANCE_MS);
+    return () => clearInterval(timer);
+  }, [isPlaying, isHovered, count, next]);
 
-        // If reached the end, go back to beginning
-        if (track.scrollLeft >= maxScroll - 5) {
-          track.scrollTo({
-            left: 0,
-            behavior: "smooth",
-          });
-        } else {
-          // Move approximately one card
-          const card = track.querySelector(".relatedImagesCard");
+  // Swipe left / right on touch screens
+  const onTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
 
-          if (!card) return;
+  const onTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
 
-          const cardWidth = card.offsetWidth;
-          const gap = parseFloat(getComputedStyle(track).gap || "0");
-
-          track.scrollBy({
-            left: cardWidth + gap,
-            behavior: "smooth",
-          });
-        }
-      }, 3500);
-    };
-
-    const stopAutoplay = () => {
-      clearInterval(autoplayRef.current);
-    };
-
-    startAutoplay();
-
-    // Pause while user interacts with slider
-    track.addEventListener("mouseenter", stopAutoplay);
-    track.addEventListener("mouseleave", startAutoplay);
-    track.addEventListener("touchstart", stopAutoplay, {
-      passive: true,
-    });
-    track.addEventListener("touchend", startAutoplay, {
-      passive: true,
-    });
-
-    return () => {
-      clearInterval(autoplayRef.current);
-
-      track.removeEventListener("mouseenter", stopAutoplay);
-      track.removeEventListener("mouseleave", startAutoplay);
-      track.removeEventListener("touchstart", stopAutoplay);
-      track.removeEventListener("touchend", startAutoplay);
-    };
-  }, [items]);
-
-  function slide(direction) {
-    const track = trackRef.current;
-    if (!track) return;
-
-    const card = track.querySelector(".relatedImagesCard");
-
-    if (!card) return;
-
-    const cardWidth = card.offsetWidth;
-    const gap = parseFloat(getComputedStyle(track).gap || "0");
-
-    track.scrollBy({
-      left: (cardWidth + gap) * direction,
-      behavior: "smooth",
-    });
-  }
+    if (Math.abs(deltaX) < 50) return;
+    if (deltaX < 0) next();
+    else prev();
+  };
 
   // Nothing to show (e.g. product has only one variant)
-  if (items.length === 0) return null;
+  if (count === 0) return null;
+
+  const activeDot = index % count;
+
+  // "Related Images" -> "Related" dark, last word green
+  const words = title.trim().split(/\s+/);
+  const titleLead = words.length > 1 ? words.slice(0, -1).join(" ") : "";
+  const titleAccent = words[words.length - 1];
+
+  const renderGroup = (groupKey, hidden) => (
+    <div
+      className="relatedImagesGroup"
+      aria-hidden={hidden ? "true" : undefined}
+    >
+      {Array.from({ length: repeat }).flatMap((_, copy) =>
+        items.map((item) => (
+          <RelatedImageCard
+            key={`${groupKey}-${copy}-${item.slug}`}
+            item={item}
+          />
+        ))
+      )}
+    </div>
+  );
 
   return (
     <section className="relatedImagesSection" aria-label={title}>
       <div className="relatedImagesInner">
-        <h2 className="relatedImagesTitle">{title}</h2>
+        <h2 className="relatedImagesTitle">
+          {titleLead && <>{titleLead} </>}
+          <span className="relatedImagesTitleAccent">{titleAccent}</span>
+        </h2>
 
-        <div className="relatedImagesSlider">
-          {canScrollLeft && (
-            <button
-              type="button"
-              className="relatedImagesArrow relatedImagesArrowLeft"
-              onClick={() => slide(-1)}
-              aria-label="Scroll left"
+        {/* Cards with an arrow on each side */}
+        <div
+          className="relatedImagesStage"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          onFocus={() => setIsHovered(true)}
+          onBlur={() => setIsHovered(false)}
+        >
+          <button
+            type="button"
+            className="relatedImagesArrow isPrev"
+            onClick={prev}
+            aria-label="Previous images"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M11 3.5L5.5 9L11 14.5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          )}
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
 
-          <div className="relatedImagesTrack" ref={trackRef}>
-            {items.map((item) => (
-              <RelatedImageCard key={item.slug} item={item} />
+          <div
+            className="relatedImagesViewport"
+            ref={viewportRef}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
+            <div
+              className="relatedImagesTrack"
+              ref={trackRef}
+              onTransitionEnd={handleTransitionEnd}
+              style={{
+                transform: `translate3d(${-index * step}px, 0, 0)`,
+                transition: animate
+                  ? `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                  : "none",
+              }}
+            >
+              {renderGroup("a", false)}
+              {renderGroup("b", true)}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="relatedImagesArrow isNext"
+            onClick={next}
+            aria-label="Next images"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Dots + pause / play */}
+        <div className="relatedImagesControls">
+          <div
+            className="relatedImagesDots"
+            role="group"
+            aria-label="Choose an image set"
+          >
+            {items.map((item, i) => (
+              <button
+                key={item.slug}
+                type="button"
+                className={`relatedImagesDot${
+                  i === activeDot ? " relatedImagesDotActive" : ""
+                }`}
+                onClick={() => goTo(i)}
+                aria-label={`Go to ${item.name}`}
+                aria-current={i === activeDot ? "true" : undefined}
+              />
             ))}
           </div>
 
-          {canScrollRight && (
-            <button
-              type="button"
-              className="relatedImagesArrow relatedImagesArrowRight"
-              onClick={() => slide(1)}
-              aria-label="Scroll right"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M7 3.5L12.5 9L7 14.5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+          <button
+            type="button"
+            className="relatedImagesPause"
+            onClick={() => setIsPlaying((p) => !p)}
+            aria-label={
+              isPlaying ? "Pause automatic sliding" : "Play automatic sliding"
+            }
+          >
+            {isPlaying ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="5" y="4" width="5" height="16" rx="1" />
+                <rect x="14" y="4" width="5" height="16" rx="1" />
               </svg>
-            </button>
-          )}
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
     </section>

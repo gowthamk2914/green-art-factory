@@ -15,7 +15,7 @@ function ProjectCard({ project }) {
         src={project.image}
         alt={project.title}
         fill
-        sizes="(max-width: 640px) 70vw, 280px"
+        sizes="(max-width: 640px) 70vw, 300px"
         className="projectDetailRelatedCardImage"
       />
       <div className="projectDetailRelatedCardOverlay" />
@@ -31,10 +31,8 @@ function ProjectCard({ project }) {
 
 export default function ProjectDetailRelatedProjects() {
   // `ProjectDetail` must match the key used in your rootReducer.
-  // The [slug] page dispatches the fetch — this component only reads.
   const project = useSelector((state) => state.ProjectDetail?.data);
 
-  // Map the API's related-project shape onto what ProjectCard expects.
   const relatedProjects = (project?.related ?? []).map((item) => ({
     slug: item.slug,
     label: item.category?.name,
@@ -50,16 +48,14 @@ export default function ProjectDetailRelatedProjects() {
   const indexRef = useRef(0);
   const lockedRef = useRef(false);
 
-  // repeat = how many times the card list is repeated inside ONE group so a
-  // group is always at least as wide as the screen. Two identical groups are
-  // rendered, so jumping from index G back to 0 is invisible.
   const [repeat, setRepeat] = useState(1);
-  const [step, setStep] = useState(0);        // card width + gap, in px
+  const [step, setStep] = useState(0);
   const [index, setIndex] = useState(0);
   const [animate, setAnimate] = useState(true);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true); // the pause / play button
 
-  const groupSize = count * repeat;           // cards in one group
+  const groupSize = count * repeat;
 
   const setIdx = (value) => {
     indexRef.current = value;
@@ -87,7 +83,6 @@ export default function ProjectDetailRelatedProjects() {
     return () => window.removeEventListener("resize", measure);
   }, [count, repeat]);
 
-  // Hold clicks briefly so fast double-clicks can't break the loop
   const lock = () => {
     lockedRef.current = true;
     setTimeout(() => {
@@ -107,8 +102,6 @@ export default function ProjectDetailRelatedProjects() {
     lock();
 
     if (indexRef.current === 0) {
-      // jump (without animation) to the identical spot in the second group,
-      // then slide back one card
       setAnimate(false);
       setIdx(groupSize);
       requestAnimationFrame(() =>
@@ -123,6 +116,20 @@ export default function ProjectDetailRelatedProjects() {
     }
   }, [groupSize]);
 
+  // Jump to the card behind a dot
+  const goTo = useCallback(
+    (cardIndex) => {
+      if (lockedRef.current || groupSize === 0) return;
+      const current = indexRef.current;
+      const target = current - (current % count) + cardIndex;
+      if (target === current) return;
+      lock();
+      setAnimate(true);
+      setIdx(target);
+    },
+    [count, groupSize]
+  );
+
   // After sliding into the second group, silently reset to the first group
   const handleTransitionEnd = (e) => {
     if (e.target !== trackRef.current) return;
@@ -132,9 +139,9 @@ export default function ProjectDetailRelatedProjects() {
     }
   };
 
-  // One card every 10 seconds, always forward (paused on hover / focus)
+  // One card every 10 seconds (stops when paused or hovered)
   useEffect(() => {
-    if (isPaused || count < 1) return;
+    if (!isPlaying || isHovered || count < 1) return;
 
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -143,9 +150,11 @@ export default function ProjectDetailRelatedProjects() {
 
     const timer = setInterval(next, AUTO_ADVANCE_MS);
     return () => clearInterval(timer);
-  }, [isPaused, count, next]);
+  }, [isPlaying, isHovered, count, next]);
 
   if (count === 0) return null;
+
+  const activeDot = index % count;
 
   const renderGroup = (groupKey, hidden) => (
     <div
@@ -171,13 +180,13 @@ export default function ProjectDetailRelatedProjects() {
         </h2>
       </div>
 
-      {/* Arrows sit on the left and right of the cards */}
+      {/* Cards with an arrow on each side */}
       <div
         className="projectDetailRelatedStage"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocus={() => setIsPaused(true)}
-        onBlur={() => setIsPaused(false)}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setIsHovered(true)}
+        onBlur={() => setIsHovered(false)}
       >
         <button
           type="button"
@@ -185,17 +194,8 @@ export default function ProjectDetailRelatedProjects() {
           onClick={prev}
           aria-label="Previous project"
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </button>
@@ -223,19 +223,45 @@ export default function ProjectDetailRelatedProjects() {
           onClick={next}
           aria-label="Next project"
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 5l7 7-7 7" />
           </svg>
+        </button>
+      </div>
+
+      {/* Dots + pause / play */}
+      <div className="projectDetailRelatedControls">
+        <div className="projectDetailRelatedDots" role="tablist" aria-label="Choose project">
+          {relatedProjects.map((item, i) => (
+            <button
+              key={item.slug}
+              type="button"
+              role="tab"
+              aria-selected={i === activeDot}
+              aria-label={`Show ${item.title}`}
+              className={`projectDetailRelatedDot${i === activeDot ? " isActive" : ""}`}
+              onClick={() => goTo(i)}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="projectDetailRelatedPlay"
+          onClick={() => setIsPlaying((p) => !p)}
+          aria-label={isPlaying ? "Pause auto-play" : "Start auto-play"}
+        >
+          {isPlaying ? (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="5" y="4" width="5" height="16" rx="1" />
+              <rect x="14" y="4" width="5" height="16" rx="1" />
+            </svg>
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />
+            </svg>
+          )}
         </button>
       </div>
     </section>

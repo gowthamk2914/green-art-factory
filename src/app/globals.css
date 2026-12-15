@@ -440,12 +440,16 @@ body.mobileMenuLockScroll {
   }
 }
 
+.shopNowBtn.mobileMenuShop{
+  padding:20px 15px;
+}
+
 @media(max-width:500px){
   .shopNowBtn{
     display:none;
   }
   .shopNowBtn.mobileMenuShop{
-    display:block;
+    display:flex;
   }
 }
 
@@ -12333,10 +12337,11 @@ font.goog-text-highlight {
   background: #ffffff;
   padding: clamp(2.5rem, 6vw, 5rem) 0;
   color: #14140f;
+  overflow: hidden;
 }
 
 .relatedProductsInner {
-  max-width: 1440px;
+  max-width: 1600px;
   margin: 0 auto;
 }
 
@@ -12353,111 +12358,48 @@ font.goog-text-highlight {
   color: #4c6b2f;
 }
 
+/* ==========================================================================
+   Stage — holds the cards with an arrow on each side
+   ========================================================================== */
 
-/* ============================================================
-   Slider wrapper (holds arrows + edge fades)
-   ============================================================ */
-
-.relatedProductsSlider {
+.relatedProductsStage {
   position: relative;
 }
 
-/* Soft white fades on the edges that still have more cards,
-   so a half-visible card reads as "there is more" */
-.relatedProductsSlider::before,
-.relatedProductsSlider::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0.75rem;
-  width: clamp(36px, 6vw, 80px);
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.relatedProductsSlider::before {
-  left: 0;
-  background: linear-gradient(90deg, #ffffff 15%, rgba(255, 255, 255, 0));
-}
-
-.relatedProductsSlider::after {
-  right: 0;
-  background: linear-gradient(270deg, #ffffff 15%, rgba(255, 255, 255, 0));
-}
-
-.relatedProductsSlider--canLeft::before,
-.relatedProductsSlider--canRight::after {
-  opacity: 1;
-}
-
-
-/* ============================================================
-   Horizontal Scroller
-   ============================================================ */
-
-.relatedProductsScroller {
-  position: relative;
-  display: flex;
-  flex-wrap: nowrap;
-  gap: clamp(1rem, 2vw, 1.5rem);
-
-  overflow-x: auto;
-  padding: 0 clamp(1.25rem, 5vw, 3rem) 0.75rem;
-
-  /* Cards settle neatly at the left edge after a swipe or arrow click */
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: clamp(1.25rem, 5vw, 3rem);
-
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.relatedProductsScroller::-webkit-scrollbar {
-  display: none;
-}
-
-/* Clear keyboard focus ring (the row can be scrolled with arrow keys) */
-.relatedProductsScroller:focus-visible {
-  outline: 2px solid #4c6b2f;
-  outline-offset: -2px;
-  border-radius: 12px;
-}
-
-
-/* ============================================================
-   Arrows
-   ============================================================ */
+/* ---------- arrows: left and right of the cards, vertically centred ---------- */
 
 .relatedProductsArrow {
   position: absolute;
   top: 50%;
-  transform: translateY(calc(-50% - 0.375rem));
-  z-index: 3;
-
-  display: flex;
+  z-index: 5;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
   padding: 0;
-
-  border: 1px solid rgba(76, 107, 47, 0.25);
+  border: 1px solid rgba(76, 107, 47, 0.35);
   border-radius: 50%;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.95);
   color: #4c6b2f;
+  box-shadow: 0 8px 20px rgba(20, 30, 10, 0.2);
   cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
 
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+.relatedProductsArrow.isPrev {
+  left: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.relatedProductsArrow.isNext {
+  right: clamp(0.5rem, 2vw, 1.5rem);
 }
 
 .relatedProductsArrow:hover {
   background: #4c6b2f;
+  border-color: #4c6b2f;
   color: #ffffff;
-  transform: translateY(calc(-50% - 0.375rem)) scale(1.06);
 }
 
 .relatedProductsArrow:focus-visible {
@@ -12465,53 +12407,65 @@ font.goog-text-highlight {
   outline-offset: 3px;
 }
 
-.relatedProductsArrowLeft {
-  left: clamp(0.5rem, 2vw, 1.25rem);
+/* ==========================================================================
+   Viewport + track — the track slides one card at a time and loops
+   ========================================================================== */
+
+.relatedProductsViewport {
+  width: 100%;
+  overflow: hidden;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
 }
 
-.relatedProductsArrowRight {
-  right: clamp(0.5rem, 2vw, 1.25rem);
+/* Two identical groups side by side; the JS resets from the second group
+   back to the first without animation, so the loop never shows a jump. */
+.relatedProductsTrack {
+  display: flex;
+  width: max-content;
+  will-change: transform;
 }
 
+.relatedProductsGroup {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 1.25rem;
+  padding-right: 1.25rem; /* same as gap, keeps spacing even at the loop point */
+}
 
-/* ============================================================
+/* ==========================================================================
    Card
-   ============================================================ */
+   ========================================================================== */
 
 .relatedProductsCard {
+  position: relative;
   flex: 0 0 auto;
-  width: clamp(220px, 22vw, 300px);
-  scroll-snap-align: start;
+  width: 300px;
+  height: 400px;
+  border-radius: 20px;
+  overflow: hidden;
   display: block;
   text-decoration: none;
   color: inherit;
-}
-
-.relatedProductsImageFrame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 18px;
-  overflow: hidden;
   background: #e5e5dc;
 }
 
 .relatedProductsImage {
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: transform 0.5s ease;
 }
 
 .relatedProductsCard:hover .relatedProductsImage {
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 
 .relatedProductsOverlay {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 55%,
-    rgba(0, 0, 0, 0.65) 100%
+    to top,
+    rgba(10, 10, 8, 0.85) 0%,
+    rgba(10, 10, 8, 0.35) 35%,
+    rgba(10, 10, 8, 0) 65%
   );
   pointer-events: none;
 }
@@ -12520,39 +12474,44 @@ font.goog-text-highlight {
   position: absolute;
   left: 1.1rem;
   right: 1.1rem;
-  bottom: 1rem;
+  bottom: 1.1rem;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
 }
 
 .relatedProductsLabel {
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.75);
-  margin-bottom: 0.35rem;
 }
 
 .relatedProductsName {
-  font-weight: 700;
-  font-size: 1.15rem;
-  line-height: 1.25;
   margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
   color: #ffffff;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
-
-/* ============================================================
-   Dots + pause
-   ============================================================ */
+/* ==========================================================================
+   Dots + pause / play
+   ========================================================================== */
 
 .relatedProductsControls {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
   padding: 0 clamp(1.25rem, 5vw, 3rem);
 }
 
@@ -12578,20 +12537,20 @@ font.goog-text-highlight {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
-  background: #c9ceb6;
+  background: #b9bfa0;
   transform: translate(-50%, -50%);
-  transition: width 0.25s ease, background 0.25s ease;
+  transition: width 0.3s ease, background 0.3s ease;
 }
 
 .relatedProductsDot:hover::after {
-  background: #8a9a5b;
+  background: #8f9a6a;
 }
 
 .relatedProductsDotActive::after {
-  width: 22px;
+  width: 28px;
   background: #4c6b2f;
 }
 
@@ -12602,13 +12561,13 @@ font.goog-text-highlight {
 }
 
 .relatedProductsPause {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid rgba(76, 107, 47, 0.3);
+  border: 1px solid rgba(76, 107, 47, 0.35);
   border-radius: 50%;
   background: #ffffff;
   color: #4c6b2f;
@@ -12623,36 +12582,43 @@ font.goog-text-highlight {
 
 .relatedProductsPause:focus-visible {
   outline: 2px solid #4c6b2f;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-
-/* ============================================================
+/* ==========================================================================
    Mobile
-   ============================================================ */
+   ========================================================================== */
 
 @media (max-width: 640px) {
   .relatedProductsCard {
-    width: 68vw;
+    width: 220px;
+    height: 320px;
   }
 
   .relatedProductsArrow {
     width: 38px;
     height: 38px;
+    margin-top: -19px;
+  }
+
+  .relatedProductsArrow.isPrev {
+    left: 0.4rem;
+  }
+
+  .relatedProductsArrow.isNext {
+    right: 0.4rem;
   }
 }
 
-
-/* ============================================================
+/* ==========================================================================
    Reduced Motion
-   ============================================================ */
+   ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   .relatedProductsImage,
   .relatedProductsArrow,
   .relatedProductsDot::after,
-  .relatedProductsSlider::before,
-  .relatedProductsSlider::after {
+  .relatedProductsPause {
     transition: none;
   }
 }
@@ -13781,14 +13747,19 @@ font.goog-text-highlight {
    to avoid collisions when dropped into a larger app.
    ========================================================================== */
 
+/* ==========================================================================
+   Related Images
+   ========================================================================== */
+
 .relatedImagesSection {
   background: #ffffff;
   padding: clamp(2.5rem, 6vw, 5rem) 0;
   color: #14140f;
+  overflow: hidden;
 }
 
 .relatedImagesInner {
-  max-width: 1440px;
+  max-width: 1600px;
   margin: 0 auto;
 }
 
@@ -13798,70 +13769,85 @@ font.goog-text-highlight {
   line-height: 1.15;
   margin: 0 0 clamp(1.5rem, 4vw, 2.5rem);
   padding: 0 clamp(1.25rem, 5vw, 3rem);
-  color: #14140f;
+  color: rgb(20, 20, 15);
+}
+
+.relatedImagesTitleAccent {
+  color: rgb(76, 107, 47);
 }
 
 /* ==========================================================================
-   Slider shell — holds the scroll track plus the two arrow buttons
+   Stage — holds the cards with an arrow on each side
    ========================================================================== */
 
-.relatedImagesSlider {
+.relatedImagesStage {
   position: relative;
 }
 
-.relatedImagesTrack {
-  display: flex;
-  gap: clamp(1rem, 2vw, 1.5rem);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  padding: 0 clamp(1.25rem, 5vw, 3rem) 0.5rem;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.relatedImagesTrack::-webkit-scrollbar {
-  display: none;
-}
-
-/* ==========================================================================
-   Arrow buttons — only rendered (by the component) when the track
-   actually overflows in that direction
-   ========================================================================== */
+/* ---------- arrows: left and right of the cards, vertically centred ---------- */
 
 .relatedImagesArrow {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: #ffffff;
-  color: #14140f;
-  display: flex;
+  z-index: 5;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  padding: 0;
+  border: 1px solid rgba(76, 107, 47, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #4c6b2f;
+  box-shadow: 0 8px 20px rgba(20, 30, 10, 0.2);
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(20, 20, 15, 0.22);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.relatedImagesArrow:hover {
-  transform: translateY(-50%) scale(1.06);
-}
-
-.relatedImagesArrow:focus-visible {
-  outline: 2px solid #14140f;
-  outline-offset: 2px;
-}
-
-.relatedImagesArrowLeft {
+.relatedImagesArrow.isPrev {
   left: clamp(0.5rem, 2vw, 1.5rem);
 }
 
-.relatedImagesArrowRight {
+.relatedImagesArrow.isNext {
   right: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.relatedImagesArrow:hover {
+  background: #4c6b2f;
+  border-color: #4c6b2f;
+  color: #ffffff;
+}
+
+.relatedImagesArrow:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Viewport + track — the track slides one card at a time and loops
+   ========================================================================== */
+
+.relatedImagesViewport {
+  width: 100%;
+  overflow: hidden;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
+}
+
+/* Two identical groups side by side; the JS resets from the second group
+   back to the first without animation, so the loop never shows a jump. */
+.relatedImagesTrack {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.relatedImagesGroup {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 1.25rem;
+  padding-right: 1.25rem; /* same as gap, keeps spacing even at the loop point */
 }
 
 /* ==========================================================================
@@ -13869,39 +13855,35 @@ font.goog-text-highlight {
    ========================================================================== */
 
 .relatedImagesCard {
+  position: relative;
   flex: 0 0 auto;
-  width: clamp(220px, 22vw, 300px);
-  scroll-snap-align: start;
+  width: 300px;
+  height: 400px;
+  border-radius: 20px;
+  overflow: hidden;
+  display: block;
   text-decoration: none;
   color: inherit;
-  display: block;
-}
-
-.relatedImagesImageFrame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 18px;
-  overflow: hidden;
   background: #e5e5dc;
 }
 
 .relatedImagesImage {
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: transform 0.5s ease;
 }
 
 .relatedImagesCard:hover .relatedImagesImage {
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 
 .relatedImagesOverlay {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 55%,
-    rgba(0, 0, 0, 0.65) 100%
+    to top,
+    rgba(10, 10, 8, 0.85) 0%,
+    rgba(10, 10, 8, 0.35) 35%,
+    rgba(10, 10, 8, 0) 65%
   );
   pointer-events: none;
 }
@@ -13910,26 +13892,115 @@ font.goog-text-highlight {
   position: absolute;
   left: 1.1rem;
   right: 1.1rem;
-  bottom: 1rem;
+  bottom: 1.1rem;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
 }
 
 .relatedImagesLabel {
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.75);
-  margin-bottom: 0.35rem;
 }
 
 .relatedImagesName {
-  font-weight: 700;
-  font-size: 1.15rem;
-  line-height: 1.25;
   margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
   color: #ffffff;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Dots + pause / play
+   ========================================================================== */
+
+.relatedImagesControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 1.25rem;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
+}
+
+.relatedImagesDots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 24px tap target; the visible dot is drawn by ::after */
+.relatedImagesDot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.relatedImagesDot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #b9bfa0;
+  transform: translate(-50%, -50%);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.relatedImagesDot:hover::after {
+  background: #8f9a6a;
+}
+
+.relatedImagesDotActive::after {
+  width: 28px;
+  background: #4c6b2f;
+}
+
+.relatedImagesDot:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.relatedImagesPause {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(76, 107, 47, 0.35);
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4c6b2f;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.relatedImagesPause:hover {
+  background: #4c6b2f;
+  color: #ffffff;
+}
+
+.relatedImagesPause:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 3px;
 }
 
 /* ==========================================================================
@@ -13938,18 +14009,30 @@ font.goog-text-highlight {
 
 @media (max-width: 640px) {
   .relatedImagesCard {
-    width: 68vw;
+    width: 220px;
+    height: 320px;
   }
 
   .relatedImagesArrow {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
+  }
+
+  .relatedImagesArrow.isPrev {
+    left: 0.4rem;
+  }
+
+  .relatedImagesArrow.isNext {
+    right: 0.4rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .relatedImagesImage,
-  .relatedImagesArrow {
+  .relatedImagesArrow,
+  .relatedImagesDot::after,
+  .relatedImagesPause {
     transition: none;
   }
 }
@@ -15559,8 +15642,8 @@ font.goog-text-highlight {
 
 .projectDetailRelatedTitle {
   margin: 0;
-  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
-  font-weight: 800;
+  font-size: clamp(2rem, 4vw, 1.85rem);
+  font-weight: 700;
   color: #14140f;
 }
 
@@ -15649,9 +15732,9 @@ font.goog-text-highlight {
 .projectDetailRelatedCard {
   position: relative;
   flex: 0 0 auto;
-  width: 280px;
+  width: 300px;
   height: 400px;
-  border-radius: 8px;
+  border-radius: 20px;
   overflow: hidden;
   text-decoration: none;
   color: inherit;
@@ -15710,6 +15793,70 @@ font.goog-text-highlight {
 }
 
 /* ==========================================================================
+   Dots + pause / play
+   ========================================================================== */
+
+.projectDetailRelatedControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 1.25rem;
+}
+
+.projectDetailRelatedDots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.projectDetailRelatedDot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #b9bfa0;
+  cursor: pointer;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.projectDetailRelatedDot:hover {
+  background: #8f9a6a;
+}
+
+.projectDetailRelatedDot.isActive {
+  width: 28px;
+  background: #4c6b2f;
+}
+
+.projectDetailRelatedDot:focus-visible,
+.projectDetailRelatedPlay:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 3px;
+}
+
+.projectDetailRelatedPlay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(76, 107, 47, 0.35);
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4c6b2f;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.projectDetailRelatedPlay:hover {
+  background: #4c6b2f;
+  color: #ffffff;
+}
+
+/* ==========================================================================
    Responsive
    ========================================================================== */
 
@@ -15736,7 +15883,9 @@ font.goog-text-highlight {
 
 @media (prefers-reduced-motion: reduce) {
   .projectDetailRelatedArrow,
-  .projectDetailRelatedCardImage {
+  .projectDetailRelatedCardImage,
+  .projectDetailRelatedDot,
+  .projectDetailRelatedPlay {
     transition: none;
   }
 }
