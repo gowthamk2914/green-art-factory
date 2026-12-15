@@ -23,6 +23,7 @@ import YoutubeVideosSaga from "./YoutubeVideos/saga";
 import HomeHeroSaga from "./HomeHero/saga";
 import InstagramLinksSaga from "./InstagramLinks/saga";
 import VariantPageSaga from "./VariantPage/saga";
+import ShopNowSaga from "./ShopNow/saga";
 
 export default function* rootSaga() {
   yield all([
@@ -48,5 +49,6 @@ export default function* rootSaga() {
     HomeHeroSaga(),
     InstagramLinksSaga(),
     VariantPageSaga(),
+    ShopNowSaga(),
   ]);
 }

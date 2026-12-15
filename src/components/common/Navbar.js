@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,8 +12,14 @@ import { IoChevronDownOutline } from "react-icons/io5";
 import { RxHamburgerMenu } from "react-icons/rx";
 import FilterPanel from "./FilterPanel";
 import { switchToLanguage, getCurrentLanguage } from "./GoogleTranslate";
+import { getShopNowRequest } from "../../redux/ShopNow/actions"; // adjust path
 
-const SHOP_URL = "https://greener.ae";
+// Used only if the API request fails, so the button is never missing
+const FALLBACK_SHOP = {
+  button_text: "Shop Now",
+  button_url: "https://greener.ae",
+  is_active: true,
+};
 
 // Single source of truth for the nav links — used by both the desktop
 // row and the mobile slide-in menu, so adding a link only means editing
@@ -41,12 +48,64 @@ function isLinkActive(pathname, link) {
   );
 }
 
+const isExternalUrl = (url) => /^https?:\/\//i.test(url || "");
+
+// Shop Now button — text and link come from the API. External links open
+// in a new tab; internal links stay in the app.
+function ShopNowButton({ shop, size = 16, className = "", onClick }) {
+  const content = (
+    <>
+      <FiShoppingBag size={size} aria-hidden="true" />
+      <span>{shop.button_text}</span>
+    </>
+  );
+
+  if (isExternalUrl(shop.button_url)) {
+    return (
+      <a
+        href={shop.button_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onClick}
+        className={`shopNowBtn ${className}`.trim()}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link
+      href={shop.button_url}
+      onClick={onClick}
+      className={`shopNowBtn ${className}`.trim()}
+    >
+      {content}
+    </Link>
+  );
+}
+
 const Navbar = () => {
   const pathname = usePathname();
+  const dispatch = useDispatch();
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeLang, setActiveLang] = useState("en");
+
+  // Shop Now button from the API
+  const { data: shopData, error: shopError } = useSelector(
+    (state) => state.ShopNow ?? {}
+  );
+
+  useEffect(() => {
+    dispatch(getShopNowRequest());
+  }, [dispatch]);
+
+  // Nothing is shown while the first request is running. If it fails, the
+  // fallback is used. If the API says the button is inactive, it is hidden.
+  const shop = shopData ?? (shopError ? FALLBACK_SHOP : null);
+  const showShop = Boolean(shop && shop.is_active && shop.button_url);
 
   // Read the cookie after mount (avoids server/client mismatch, since
   // document.cookie isn't available during server rendering).
@@ -126,8 +185,6 @@ const Navbar = () => {
                 </Link>
               );
             })}
-
-           
           </nav>
 
           <div className="navbar-icon-wrapper flex items-center gap-4">
@@ -144,21 +201,11 @@ const Navbar = () => {
               <RxHamburgerMenu size={24} />
             </button> */}
 
+            {/* Shop Now — text, link and visibility come from the API */}
+            {showShop && <ShopNowButton shop={shop} />}
+
             {/* Language switcher — drives the Google Translate widget.
                 "notranslate" keeps Google from translating EN/عربي themselves. */}
-
-                 {/* Shop Now — external store, opens in a new tab */}
-            <a
-              href={SHOP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shopNowBtn"
-            >
-              <FiShoppingBag size={16} aria-hidden="true" />
-              <span>Shop Now</span>
-            </a>
-
-
             <div className="notranslate flex items-center gap-1 rounded-full border border-[#7A8C2F]/30 p-1 text-[13px] font-medium">
               <button
                 type="button"
@@ -254,17 +301,15 @@ const Navbar = () => {
             );
           })}
 
-          {/* Shop Now — mobile */}
-          <a
-            href={SHOP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="shopNowBtn mobileMenuShop"
-          >
-            <FiShoppingBag size={18} aria-hidden="true" />
-            <span>Shop Now</span>
-          </a>
+          {/* Shop Now — mobile (same API data) */}
+          {showShop && (
+            <ShopNowButton
+              shop={shop}
+              size={18}
+              className="mobileMenuShop"
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
+          )}
         </nav>
 
         <div className="mobileMenuFooter">

@@ -41,6 +41,28 @@ export function getCurrentLanguage() {
   return match ? match[1] : "en";
 }
 
+// Asks the Google widget to re-scan the page for text that was added to
+// the DOM after its first pass (filter options loaded from the API,
+// filter chips, counts, etc.). Does nothing while the site is in English.
+//
+// Calls are debounced, so it's safe to call this from several effects.
+let retranslateTimer = null;
+
+export function retranslatePage(delay = 150) {
+  if (typeof document === "undefined") return;
+  if (getCurrentLanguage() === "en") return;
+
+  clearTimeout(retranslateTimer);
+  retranslateTimer = setTimeout(() => {
+    const lang = getCurrentLanguage();
+    const combo = document.querySelector(".goog-te-combo");
+    if (!combo || lang === "en") return;
+
+    combo.value = lang;
+    combo.dispatchEvent(new Event("change"));
+  }, delay);
+}
+
 // Mount this once, near the top of your root layout — it injects
 // Google's script and initializes the (hidden) widget. It renders
 // nothing visible; your own Navbar buttons drive it via switchToLanguage().

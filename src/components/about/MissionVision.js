@@ -10,7 +10,7 @@ const ROWS = [
     heading: "Our Mission",
     paragraph:
       "Our mission is to deliver exceptional craftsmanship and innovative designs that redefine green installations. We aim to promote the benefits of biophilic design, enhancing wellbeing, productivity, and aesthetic appeal in every space we create. Committed to sustainability, we provide long-lasting, eco-conscious solutions that are tailored to each client’s unique vision. Above all, we strive to maintain the highest standards of quality and service, guiding every project seamlessly from concept to completion and beyond.",
-    image: "/images/mission-img.png",
+    image: "/images/our-mission-img.png",
     reverse: false,
   },
   {
@@ -18,7 +18,7 @@ const ROWS = [
     heading: "Our Vision",
     paragraph:
       "Green Art Factory is more than just a vision—it’s a movement that celebrates the harmony between nature, design, and innovation. Every project we undertake reflects our passion for creating spaces that breathe life, inspire creativity, and promote sustainability. And at the heart of this movement are our people. Each team member plays a vital role in shaping environments that connect humans with nature in meaningful ways.",
-    image: "/images/vision-img.png",
+    image: "/images/our-vision-img.png",
     reverse: true,
   },
 ];

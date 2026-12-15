@@ -440,6 +440,15 @@ body.mobileMenuLockScroll {
   }
 }
 
+@media(max-width:500px){
+  .shopNowBtn{
+    display:none;
+  }
+  .shopNowBtn.mobileMenuShop{
+    display:block;
+  }
+}
+
 
 @media(min-width:1200px){
   .header-menu-items-wrapper{
@@ -11234,6 +11243,113 @@ a.gaf-footer-contact-text:hover {
   filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.5));
 }
 
+/* ==========================================================================
+   Catalogue slider – looping, only used when the cards don't all fit
+   ========================================================================== */
+
+.catalogue-slider {
+  position: relative;
+  width: 100%;
+  padding: 0 52px;
+}
+
+.catalogue-slider-viewport {
+  width: 100%;
+  overflow: hidden;
+}
+
+.catalogue-slider-track {
+  display: flex;
+  will-change: transform;
+}
+
+.catalogue-slider-item {
+  flex: 0 0 auto;
+  min-width: 0;
+  display: flex;
+}
+
+.catalogue-slider-item .catalogue-block {
+  width: 100%;
+  padding: 16px 14px 20px;
+}
+
+.catalogue-slider-item .catalogue-block-header {
+  flex-wrap: wrap;
+}
+
+.catalogue-slider-item .catalogue-block-title {
+  font-size: 15px;
+}
+
+.catalogue-slider-item .catalogue-download-btn--single {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* ---------- arrows ---------- */
+
+.catalogue-slider-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-top: -21px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: #1f1f16;
+  color: #ffffff;
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.catalogue-slider-arrow.isPrev {
+  left: 0;
+}
+
+.catalogue-slider-arrow.isNext {
+  right: 0;
+}
+
+.catalogue-slider-arrow:hover {
+  background: #66711e;
+}
+
+.catalogue-slider-arrow:focus-visible {
+  outline: 2px solid #a7b25a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .catalogue-slider {
+    padding: 0 40px;
+  }
+
+  .catalogue-slider-arrow {
+    width: 34px;
+    height: 34px;
+    margin-top: -17px;
+    font-size: 17px;
+  }
+
+  .catalogue-slider-item .catalogue-block-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalogue-slider-arrow {
+    transition: none;
+  }
+}
+
 /* Google Website Translator — hide its default UI since we drive
    language switching from our own Navbar buttons instead */
 .goog-te-banner-frame.skiptranslate {
@@ -15432,14 +15548,10 @@ font.goog-text-highlight {
 }
 
 /* ==========================================================================
-   Heading row — title on the left, arrows on the right
+   Heading
    ========================================================================== */
 
 .projectDetailRelatedHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   max-width: 1600px;
   margin: 0 auto 1.75rem;
   padding: 0 clamp(1.25rem, 5vw, 3rem);
@@ -15456,35 +15568,48 @@ font.goog-text-highlight {
   color: #5a6b2f;
 }
 
-/* ---------- arrows ---------- */
+/* ==========================================================================
+   Stage — holds the cards with an arrow on each side
+   ========================================================================== */
 
-.projectDetailRelatedArrows {
-  display: flex;
-  gap: 0.6rem;
-  flex-shrink: 0;
+.projectDetailRelatedStage {
+  position: relative;
 }
 
+/* ---------- arrows: left and right of the cards, vertically centred ---------- */
+
 .projectDetailRelatedArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
   padding: 0;
-  border: 1px solid rgba(76, 107, 47, 0.45);
+  border: 1px solid rgba(76, 107, 47, 0.35);
   border-radius: 50%;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.95);
   color: #4c6b2f;
+  box-shadow: 0 8px 20px rgba(20, 30, 10, 0.2);
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease,
-    transform 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.projectDetailRelatedArrow.isPrev {
+  left: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.projectDetailRelatedArrow.isNext {
+  right: clamp(0.5rem, 2vw, 1.5rem);
 }
 
 .projectDetailRelatedArrow:hover {
   background: #4c6b2f;
   border-color: #4c6b2f;
   color: #ffffff;
-  transform: translateY(-2px);
 }
 
 .projectDetailRelatedArrow:focus-visible {
@@ -15578,6 +15703,10 @@ font.goog-text-highlight {
   font-size: 1.1rem;
   font-weight: 700;
   color: #ffffff;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 /* ==========================================================================
@@ -15593,6 +15722,15 @@ font.goog-text-highlight {
   .projectDetailRelatedArrow {
     width: 38px;
     height: 38px;
+    margin-top: -19px;
+  }
+
+  .projectDetailRelatedArrow.isPrev {
+    left: 0.4rem;
+  }
+
+  .projectDetailRelatedArrow.isNext {
+    right: 0.4rem;
   }
 }
 

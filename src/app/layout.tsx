@@ -40,9 +40,11 @@ export default function RootLayout({
       <body className={poppins.className} suppressHydrationWarning>
         <ContentProtection />
         <GoogleTranslate />
-        <Navbar />
-        <Providers>{children}</Providers>
-        <Footer />
+        <Providers>
+          <Navbar />
+          {children}
+          <Footer />
+        </Providers>
       </body>
     </html>
   );

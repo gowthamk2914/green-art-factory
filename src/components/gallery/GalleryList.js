@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -27,6 +27,18 @@ function toPairs(items) {
   }
   return pairs;
 }
+
+
+// Fisher–Yates shuffle — unbiased, doesn't mutate the input array.
+function shuffleArray(array) {
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 
 function GalleryCell({ item, index, priority, onOpen }) {
   return (
@@ -55,7 +67,18 @@ export default function GalleryList({
   productSlug,
 }) {
   const params = useParams();
-  const pairs = toPairs(images);
+    // Shuffled ONCE each time the page loads or is navigated to (and again
+  // only if the list of images itself changes). `imagesKey` stands in for
+  // the list so a re-render with the same images never reshuffles.
+  const imagesKey = images.map((img) => img.slug ?? img.image).join("|");
+  const [orderedImages, setOrderedImages] = useState(images);
+
+  useEffect(() => {
+    setOrderedImages(shuffleArray(images));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imagesKey]);
+
+  const pairs = useMemo(() => toPairs(orderedImages), [orderedImages]);
 
   // Prefer what the page passes in; fall back to the URL
   const slug = productSlug || params?.productSlug;
@@ -69,7 +92,7 @@ export default function GalleryList({
   const triggerRef = useRef(null); // the cell that opened the viewer
   const touchStartX = useRef(null);
 
-  const total = images.length;
+  const total = orderedImages.length;
   const isOpen = activeIndex !== null && activeIndex < total;
 
   const openAt = (index, el) => {
@@ -127,7 +150,7 @@ export default function GalleryList({
     else showPrev();
   };
 
-  const activeItem = isOpen ? images[activeIndex] : null;
+  const activeItem = isOpen ? orderedImages[activeIndex] : null;
 
   return (
     <section className="galleryListSection" aria-label="Gallery">

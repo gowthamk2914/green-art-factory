@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+// Adjust this path to wherever GoogleTranslate.js lives relative to this file
+import { retranslatePage } from "../common/GoogleTranslate";
 
 const FALLBACK_IMAGE = "/images/product-detail-common-img.png";
 
@@ -53,6 +55,11 @@ function shuffleArray(array) {
    Generic checkbox-dropdown shell — button trigger + popover panel that
    closes on outside click. Every filter (simple or product-tree) renders
    its options inside this.
+
+   The panel is ALWAYS mounted and only hidden with the `hidden` attribute.
+   Google Translate only translates text that is already in the DOM, so if
+   the options were mounted on click (`{open && ...}`) they would stay in
+   English. Hidden elements are still translated.
    ========================================================================== */
 
 function FilterDropdown({ label, count, children, panelClassName = "" }) {
@@ -75,7 +82,7 @@ function FilterDropdown({ label, count, children, panelClassName = "" }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
-        {label}
+        <span>{label}</span>
         {count > 0 && <span className="projectsListingFilterCount">{count}</span>}
         <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
           <path
@@ -87,11 +94,12 @@ function FilterDropdown({ label, count, children, panelClassName = "" }) {
           />
         </svg>
       </button>
-      {open && (
-        <div className={`projectsListingFilterPanel ${panelClassName}`.trim()}>
-          {children}
-        </div>
-      )}
+      <div
+        className={`projectsListingFilterPanel ${panelClassName}`.trim()}
+        hidden={!open}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -135,8 +143,6 @@ function SimpleCheckFilter({ label, options, selected, onToggle }) {
   );
 }
 
-/* Product filter: parent checkbox toggles every variant underneath it in
-   one go; parent shows indeterminate state when only some are checked. */
 /* Product filter: only product names are listed. Hovering a product (or
    tapping its arrow on touch screens) opens its variants in a flyout on
    the right. Parent checkbox still toggles every variant underneath it;
@@ -216,14 +222,23 @@ function ProductsFilter({ products, selectedVariantSlugs, onToggleVariant, onTog
   );
 }
 
-function ActiveFilterChips({ chips, onClearAll }) {
-  if (chips.length === 0) return null;
-
+/* Every possible chip is always mounted and only hidden (inline
+   display:none) until its filter is selected. Google Translate only
+   translates text that exists in the DOM, so chips created on click would
+   stay in English. "Clear all" is kept mounted for the same reason. */
+function ActiveFilterChips({ allChips, hasSelected, onClearAll }) {
   return (
-    <div className="projectsListingActiveFilters">
-      {chips.map((chip) => (
-        <span key={chip.key} className="projectsListingChip">
-          {chip.label}
+    <div
+      className="projectsListingActiveFilters"
+      style={hasSelected ? undefined : { display: "none" }}
+    >
+      {allChips.map((chip) => (
+        <span
+          key={chip.key}
+          className="projectsListingChip"
+          style={chip.selected ? undefined : { display: "none" }}
+        >
+          <span>{chip.label}</span>
           <button
             type="button"
             className="projectsListingChipRemove"
@@ -242,7 +257,7 @@ function ActiveFilterChips({ chips, onClearAll }) {
         </span>
       ))}
       <button type="button" className="projectsListingChipClearAll" onClick={onClearAll}>
-        Clear all
+        <span>Clear all</span>
       </button>
     </div>
   );
@@ -288,7 +303,7 @@ function ProjectCard({ project, index }) {
             <p className="projectsListingDescription">{project.excerpt}</p>
           )}
           <span className="projectsListingViewBtn">
-            View Project
+            <span>View Project</span>
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path
                 d="M3 11L11 3M11 3H4.5M11 3V9.5"
@@ -447,56 +462,37 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
     return map;
   }, [filterOptions.products]);
 
-  const chips = useMemo(() => {
+  // One entry per possible filter value (selected or not), so the chips
+  // can stay mounted and get translated; `chips` is just the selected ones.
+  const allChips = useMemo(() => {
     const list = [];
-    categorySlugs.forEach((slug) =>
-      list.push({
-        key: `category-${slug}`,
-        label: categoryNameBySlug[slug] ?? slug,
-        onRemove: () => toggleCategory(slug),
-      })
-    );
-    installationTypeSlugs.forEach((slug) =>
-      list.push({
-        key: `installation-${slug}`,
-        label: installationTypeNameBySlug[slug] ?? slug,
-        onRemove: () => toggleInstallationType(slug),
-      })
-    );
-    locationSlugs.forEach((slug) =>
-      list.push({
-        key: `location-${slug}`,
-        label: locationNameBySlug[slug] ?? slug,
-        onRemove: () => toggleLocation(slug),
-      })
-    );
-    sectorSlugs.forEach((slug) =>
-      list.push({
-        key: `sector-${slug}`,
-        label: sectorNameBySlug[slug] ?? slug,
-        onRemove: () => toggleSector(slug),
-      })
-    );
-    selectedVariantSlugs.forEach((slug) =>
-      list.push({
-        key: `product-${slug}`,
-        label: variantNameBySlug[slug] ?? slug,
-        onRemove: () => toggleVariant(slug),
-      })
-    );
+    const add = (prefix, entries, selectedSlugs, toggle) =>
+      entries.forEach(([slug, name]) =>
+        list.push({
+          key: `${prefix}-${slug}`,
+          label: name,
+          selected: selectedSlugs.includes(slug),
+          onRemove: () => toggle(slug),
+        })
+      );
+
+    add("category", Object.entries(categoryNameBySlug), categorySlugs, toggleCategory);
+    add("location", Object.entries(locationNameBySlug), locationSlugs, toggleLocation);
+    add("sector", Object.entries(sectorNameBySlug), sectorSlugs, toggleSector);
+    add("product", Object.entries(variantNameBySlug), selectedVariantSlugs, toggleVariant);
     return list;
   }, [
     categorySlugs,
-    installationTypeSlugs,
     locationSlugs,
     sectorSlugs,
     selectedVariantSlugs,
     categoryNameBySlug,
-    installationTypeNameBySlug,
     locationNameBySlug,
     sectorNameBySlug,
     variantNameBySlug,
   ]);
+
+  const chips = useMemo(() => allChips.filter((c) => c.selected), [allChips]);
 
   const hasActiveFilters = Boolean(search) || chips.length > 0;
 
@@ -553,6 +549,25 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
     selectedVariantSlugs,
   ]);
 
+  // ------------------------------------------------------------------------
+  // Arabic: Google Translate only translates text present when it scans the
+  // page. The filter options arrive from the API after that scan, and chips
+  // appear later still, so ask the widget to re-scan whenever they change.
+  // (Does nothing while the site is in English.)
+  // ------------------------------------------------------------------------
+  const optionsCount =
+    (filterOptions.products ?? []).reduce(
+      (sum, p) => sum + 1 + (p.variants?.length ?? 0),
+      0
+    ) +
+    (filterOptions.categories?.length ?? 0) +
+    (filterOptions.locations?.length ?? 0) +
+    (filterOptions.sectors?.length ?? 0);
+
+  useEffect(() => {
+    retranslatePage();
+  }, [optionsCount, chips.length, filteredProjects.length]);
+
   function handleReset() {
     setSearch("");
     setCategorySlugs([]);
@@ -566,16 +581,16 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
     <section className="projectsListingSection" aria-label="Projects">
 
       <div className="breadcrumb">
-  <Link href="/" className="breadcrumb-item">
-    Home
-  </Link>
+        <Link href="/" className="breadcrumb-item">
+          Home
+        </Link>
 
-  <i className="bi bi-chevron-right breadcrumb-arrow"></i>
+        <i className="bi bi-chevron-right breadcrumb-arrow"></i>
 
-  <Link href="/portfolio" className="breadcrumb-item active">
-    Portfolio
-  </Link>
-</div>
+        <Link href="/portfolio" className="breadcrumb-item active">
+          Portfolio
+        </Link>
+      </div>
 
       <div className="projectsListingInner">
         <div className="projectsListingToolbar">
@@ -636,7 +651,6 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
             selected={sectorSlugs}
             onToggle={toggleSector}
           />
-          
 
           <button
             type="button"
@@ -644,14 +658,18 @@ export default function ProjectsListing({ projects, filters, totalCount }) {
             onClick={handleReset}
             disabled={!hasActiveFilters}
           >
-            Reset
+            <span>Reset</span>
           </button>
         </div>
 
-        <ActiveFilterChips chips={chips} onClearAll={handleReset} />
+        <ActiveFilterChips
+          allChips={allChips}
+          hasSelected={chips.length > 0}
+          onClearAll={handleReset}
+        />
 
         <p className="projectsListingCount">
-          Total projects ({filteredProjects.length})
+          <span>Total projects ({filteredProjects.length})</span>
         </p>
 
         <div className="projectsListingMasonry">

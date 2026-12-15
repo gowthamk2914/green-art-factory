@@ -169,74 +169,74 @@ export default function ProjectDetailRelatedProjects() {
         <h2 className="projectDetailRelatedTitle">
           Related <span className="projectDetailRelatedTitleAccent">Projects</span>
         </h2>
-
-        <div className="projectDetailRelatedArrows">
-          <button
-            type="button"
-            className="projectDetailRelatedArrow"
-            onClick={prev}
-            aria-label="Previous project"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            className="projectDetailRelatedArrow"
-            onClick={next}
-            aria-label="Next project"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
       </div>
 
+      {/* Arrows sit on the left and right of the cards */}
       <div
-        className="projectDetailRelatedViewport"
-        ref={viewportRef}
+        className="projectDetailRelatedStage"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onFocus={() => setIsPaused(true)}
         onBlur={() => setIsPaused(false)}
       >
-        <div
-          className="projectDetailRelatedTrack"
-          ref={trackRef}
-          onTransitionEnd={handleTransitionEnd}
-          style={{
-            transform: `translate3d(${-index * step}px, 0, 0)`,
-            transition: animate
-              ? `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
-              : "none",
-          }}
+        <button
+          type="button"
+          className="projectDetailRelatedArrow isPrev"
+          onClick={prev}
+          aria-label="Previous project"
         >
-          {renderGroup("a", false)}
-          {renderGroup("b", true)}
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+
+        <div className="projectDetailRelatedViewport" ref={viewportRef}>
+          <div
+            className="projectDetailRelatedTrack"
+            ref={trackRef}
+            onTransitionEnd={handleTransitionEnd}
+            style={{
+              transform: `translate3d(${-index * step}px, 0, 0)`,
+              transition: animate
+                ? `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                : "none",
+            }}
+          >
+            {renderGroup("a", false)}
+            {renderGroup("b", true)}
+          </div>
         </div>
+
+        <button
+          type="button"
+          className="projectDetailRelatedArrow isNext"
+          onClick={next}
+          aria-label="Next project"
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
       </div>
     </section>
   );

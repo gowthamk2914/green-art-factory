@@ -29,9 +29,9 @@ const PAGE_ASPECT_RATIO = 1.414; // height / width
 const MAX_PAGE_WIDTH = 220;
 const MAX_PAGE_WIDTH_FULLSCREEN = 900;
 
-// Static section copy — the API only returns the catalogue list itself
-// (no eyebrow/headline/intro/feature-tag content), so these stay as
-// component defaults/props, same as before.
+const SLIDER_GAP = 16;   // px between cards in the slider
+const SLIDE_MS = 600;    // slide duration (keep in sync with the CSS transition)
+
 const DEFAULT_FEATURES = [
   { icon: FiLayers, label: "Comprehensive Guide", detail: "Full range, every finish" },
   { icon: FiRefreshCw, label: "Updated Quarterly", detail: "New releases as they ship" },
@@ -39,22 +39,11 @@ const DEFAULT_FEATURES = [
   { icon: FiDownload, label: "Print-Ready PDF", detail: "Same file, offline" },
 ];
 
-// react-pdf fetches the PDF's bytes directly in the browser, which hits
-// CORS if the storage host doesn't send Access-Control-Allow-Origin for
-// our origin — exactly what's happening with mindmadeitech.com's
-// /storage/* files. Routing through our own API proxy makes the fetch
-// same-origin instead.
 function toProxiedUrl(pdfUrl) {
   if (!pdfUrl) return pdfUrl;
   return `/api/catalogue-proxy?url=${encodeURIComponent(pdfUrl)}`;
 }
 
-// Same proxy endpoint, but with download=1 + filename so the server
-// sends Content-Disposition: attachment — this is what actually forces
-// a save-as instead of the browser opening the PDF inline. The plain
-// toProxiedUrl() above (used for the flipbook's <Document file={...}>)
-// deliberately skips this: react-pdf fetches bytes itself via fetch(),
-// so this header wouldn't do anything there anyway.
 function toDownloadUrl(pdfUrl, filename) {
   if (!pdfUrl) return pdfUrl;
   const params = new URLSearchParams({
@@ -65,10 +54,6 @@ function toDownloadUrl(pdfUrl, filename) {
   return `/api/catalogue-proxy?${params.toString()}`;
 }
 
-// Turns "Catalogue 1" into "catalogue-1.pdf" for the download attribute —
-// the API gives us a real `pdf_url` to fetch, but `pdf_path` is a
-// generated storage filename (e.g. "01M4FQST1C488GA8YDH3HWPNA0.pdf"),
-// not something you'd want as a downloaded file's name.
 function slugifyFileName(title, fallback) {
   const base = (title || fallback || "catalogue")
     .toLowerCase()
@@ -94,7 +79,6 @@ const CataloguePage = forwardRef(({ pageNumber, width }, ref) => (
 ));
 CataloguePage.displayName = "CataloguePage";
 
-// Triggers a browser download for a single, already-available file/blob URL.
 function triggerDownload(href, filename) {
   const link = document.createElement("a");
   link.href = href;
@@ -104,9 +88,28 @@ function triggerDownload(href, filename) {
   link.remove();
 }
 
+// How many catalogue cards fit on screen at once
+function usePerView() {
+  const [perView, setPerView] = useState(4);
+
+  useEffect(() => {
+    const calc = () => {
+      const w = window.innerWidth;
+      setPerView(w > 1100 ? 4 : w > 860 ? 2 : 1);
+    };
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
+  }, []);
+
+  return perView;
+}
+
+const mod = (n, m) => ((n % m) + m) % m;
+
 // One independent flipbook viewer, with its own page state, width tracking
 // and fullscreen handling, so several can be shown on the page at once.
-function CatalogueViewer({ catalogue,basePageWidth = MAX_PAGE_WIDTH }) {
+function CatalogueViewer({ catalogue, basePageWidth = MAX_PAGE_WIDTH }) {
   const containerRef = useRef(null);
   const bookRef = useRef(null);
 
@@ -130,19 +133,18 @@ function CatalogueViewer({ catalogue,basePageWidth = MAX_PAGE_WIDTH }) {
     return () => observer.disconnect();
   }, []);
 
-const maxPageWidth = isFullscreen ? MAX_PAGE_WIDTH_FULLSCREEN : basePageWidth;
+  const maxPageWidth = isFullscreen ? MAX_PAGE_WIDTH_FULLSCREEN : basePageWidth;
 
+  const isSpread = !isFullscreen && containerWidth > 720;
 
-const isSpread = !isFullscreen && containerWidth > 720;
+  const pageWidth = isFullscreen
+    ? Math.min(containerWidth - 120, maxPageWidth)
+    : Math.min(
+        isSpread ? containerWidth / 2 - 24 : containerWidth - 24,
+        maxPageWidth
+      );
 
-const pageWidth = isFullscreen
-  ? Math.min(containerWidth - 120, maxPageWidth)
-  : Math.min(
-      isSpread ? containerWidth / 2 - 24 : containerWidth - 24,
-      maxPageWidth
-    );
-
-const pageHeight = pageWidth * PAGE_ASPECT_RATIO;
+  const pageHeight = pageWidth * PAGE_ASPECT_RATIO;
 
   const pageNumbers = useMemo(
     () => Array.from({ length: numPages }, (_, i) => i + 1),
@@ -155,7 +157,7 @@ const pageHeight = pageWidth * PAGE_ASPECT_RATIO;
   const goNext = () => bookRef.current?.pageFlip()?.flipNext();
 
   // Scoped to this viewer: arrow keys only flip this book while the pointer
-  // is over it, so four visible books don't all respond to one keypress.
+  // is over it, so several visible books don't all respond to one keypress.
   useEffect(() => {
     if (!isHovered) return;
     const handleKeyDown = (e) => {
@@ -278,6 +280,124 @@ const pageHeight = pageWidth * PAGE_ASPECT_RATIO;
   );
 }
 
+/* ==========================================================================
+   Looping slider
+   The cards sit in a circle. `offset` is the index of the first visible card.
+   The track renders one card before and one after the visible ones, slides
+   by one card, then quietly moves `offset` by one and resets — so Next and
+   Previous both work forever and no catalogue is ever loaded twice.
+   ========================================================================== */
+function CatalogueSlider({ catalogues, perView, basePageWidth }) {
+  const count = catalogues.length;
+
+  const viewportRef = useRef(null);
+  const lockedRef = useRef(false);
+  const timerRef = useRef(null);
+
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [offset, setOffset] = useState(0);   // first visible card
+  const [shift, setShift] = useState(0);     // -1, 0 or +1 while sliding
+  const [animate, setAnimate] = useState(false);
+
+  // Measure the visible width so every card gets an exact size
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width;
+      if (w) setViewportWidth(w);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const cardWidth =
+    viewportWidth > 0
+      ? (viewportWidth - SLIDER_GAP * (perView - 1)) / perView
+      : 0;
+  const step = cardWidth + SLIDER_GAP;
+
+  const slide = (direction) => {
+    if (lockedRef.current || count === 0) return;
+    lockedRef.current = true;
+
+    setAnimate(true);
+    setShift(direction);
+
+    timerRef.current = setTimeout(() => {
+      setAnimate(false);
+      setOffset((o) => mod(o + direction, count));
+      setShift(0);
+      lockedRef.current = false;
+    }, SLIDE_MS + 40);
+  };
+
+  // Cards to render: one before, the visible ones, one after
+  const windowItems = useMemo(() => {
+    const seen = new Set();
+    const items = [];
+
+    for (let i = -1; i <= perView; i++) {
+      const cat = catalogues[mod(offset + i, count)];
+      // A catalogue can appear twice only when there are very few of them;
+      // give the second copy its own key so React never sees duplicates
+      const key = seen.has(cat.id) ? `${cat.id}-copy` : String(cat.id);
+      seen.add(cat.id);
+      items.push({ cat, key });
+    }
+    return items;
+  }, [catalogues, count, offset, perView]);
+
+  return (
+    <div className="catalogue-slider">
+      <button
+        type="button"
+        className="catalogue-slider-arrow isPrev"
+        onClick={() => slide(-1)}
+        aria-label="Previous catalogues"
+      >
+        <FiChevronLeft />
+      </button>
+
+      <div className="catalogue-slider-viewport" ref={viewportRef}>
+        <div
+          className="catalogue-slider-track"
+          style={{
+            gap: `${SLIDER_GAP}px`,
+            transform: `translate3d(${-step * (1 + shift)}px, 0, 0)`,
+            transition: animate
+              ? `transform ${SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+              : "none",
+          }}
+        >
+          {cardWidth > 0 &&
+            windowItems.map(({ cat, key }) => (
+              <div
+                key={key}
+                className="catalogue-slider-item"
+                style={{ width: `${cardWidth}px` }}
+              >
+                <CatalogueViewer catalogue={cat} basePageWidth={basePageWidth} />
+              </div>
+            ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="catalogue-slider-arrow isNext"
+        onClick={() => slide(1)}
+        aria-label="Next catalogues"
+      >
+        <FiChevronRight />
+      </button>
+    </div>
+  );
+}
+
 export default function AnimatedCatalogue({
   eyebrow = "The Full Catalogue",
   headline = "Every product, spec, and finish — in one flip-through book.",
@@ -294,7 +414,6 @@ export default function AnimatedCatalogue({
     dispatch(getCataloguesRequest());
   }, [dispatch]);
 
-  
   // Map the API's snake_case fields onto what CatalogueViewer expects,
   // sorted by `sort_order` (the API doesn't guarantee array order).
   const catalogues = useMemo(() => {
@@ -340,92 +459,107 @@ export default function AnimatedCatalogue({
     }
   };
 
-    // Layout depends on how many catalogues there are:
-  // 1, 2 and 3 get their own design, 4 or more use the normal 4-per-row grid.
+  const perView = usePerView();
+
   const count = catalogues.length;
   const layout = count >= 4 ? "many" : String(count);
 
-  // Book page width per layout (bigger when there are fewer books)
+  // Slider only when the cards don't all fit on screen
+  const useSlider = count > perView;
+
+  // Book page width: smaller when 4 share a row, bigger when fewer
   const PAGE_WIDTH_BY_LAYOUT = { "1": 380, "2": 320, "3": 260, many: MAX_PAGE_WIDTH };
-  const basePageWidth = PAGE_WIDTH_BY_LAYOUT[layout] ?? MAX_PAGE_WIDTH;
+  const PAGE_WIDTH_BY_PERVIEW = { 4: MAX_PAGE_WIDTH, 2: 280, 1: 320 };
+  const basePageWidth = useSlider
+    ? PAGE_WIDTH_BY_PERVIEW[perView]
+    : PAGE_WIDTH_BY_LAYOUT[layout] ?? MAX_PAGE_WIDTH;
 
   return (
     <section className="catalogue-section">
-
       <div className="container">
-      {/* ---------- intro / hero ---------- */}
-      <div className="catalogue-intro">
-        <div className="catalogue-intro-copy">
-          <span className="catalogue-eyebrow">{eyebrow}</span>
-          <h2 className="catalogue-headline">{headline}</h2>
-          <p className="catalogue-intro-text">{intro}</p>
+        {/* ---------- intro / hero ---------- */}
+        <div className="catalogue-intro">
+          <div className="catalogue-intro-copy">
+            <span className="catalogue-eyebrow">{eyebrow}</span>
+            <h2 className="catalogue-headline">{headline}</h2>
+            <p className="catalogue-intro-text">{intro}</p>
 
-          <button
-            type="button"
-            onClick={handleDownloadAllZip}
-            className="catalogue-download-btn catalogue-download-btn--all"
-            disabled={zipStatus === "zipping" || catalogues.length === 0}
-          >
-            {zipStatus === "zipping" ? (
-              <FiLoader className="catalogue-spin" />
-            ) : (
-              <FiDownload />
+            <button
+              type="button"
+              onClick={handleDownloadAllZip}
+              className="catalogue-download-btn catalogue-download-btn--all"
+              disabled={zipStatus === "zipping" || catalogues.length === 0}
+            >
+              {zipStatus === "zipping" ? (
+                <FiLoader className="catalogue-spin" />
+              ) : (
+                <FiDownload />
+              )}
+              {zipStatus === "zipping" ? "Zipping…" : "Download all as .zip"}
+            </button>
+
+            {zipStatus === "error" && (
+              <p className="catalogue-status catalogue-status--error catalogue-status--inline">
+                Couldn&apos;t build the zip. Try downloading a catalogue individually below.
+              </p>
             )}
-            {zipStatus === "zipping" ? "Zipping…" : "Download all as .zip"}
-          </button>
+          </div>
 
-          {zipStatus === "error" && (
-            <p className="catalogue-status catalogue-status--error catalogue-status--inline">
-              Couldn&apos;t build the zip. Try downloading a catalogue individually below.
-            </p>
-          )}
+          {/* ---------- hang-tag feature highlights ---------- */}
+          <ul className="catalogue-tags" role="list">
+            {features.map(({ icon: Icon, label, detail }, i) => (
+              <li
+                className="catalogue-tag"
+                key={label}
+                style={{ "--tilt": i % 2 === 0 ? "-2.5deg" : "2deg" }}
+              >
+                <span className="catalogue-tag-hole" aria-hidden="true" />
+                <Icon className="catalogue-tag-icon" aria-hidden="true" />
+                <span className="catalogue-tag-label">{label}</span>
+                <span className="catalogue-tag-detail">{detail}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* ---------- hang-tag feature highlights ---------- */}
-        <ul className="catalogue-tags" role="list">
-          {features.map(({ icon: Icon, label, detail }, i) => (
-            <li
-              className="catalogue-tag"
-              key={label}
-              style={{ "--tilt": i % 2 === 0 ? "-2.5deg" : "2deg" }}
-            >
-              <span className="catalogue-tag-hole" aria-hidden="true" />
-              <Icon className="catalogue-tag-icon" aria-hidden="true" />
-              <span className="catalogue-tag-label">{label}</span>
-              <span className="catalogue-tag-detail">{detail}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+        {/* ---------- flipbook viewers ---------- */}
+        <div className="catalogue-viewer-header">
+          <span className="catalogue-eyebrow catalogue-eyebrow--muted">Or read them here</span>
+        </div>
 
-      {/* ---------- flipbook viewers, all shown at once ---------- */}
-      <div className="catalogue-viewer-header">
-        <span className="catalogue-eyebrow catalogue-eyebrow--muted">Or read them here</span>
-      </div>
+        {loading && catalogues.length === 0 && (
+          <p className="catalogue-status">Loading catalogues…</p>
+        )}
 
-      {loading && catalogues.length === 0 && (
-        <p className="catalogue-status">Loading catalogues…</p>
-      )}
+        {error && catalogues.length === 0 && !loading && (
+          <p className="catalogue-status catalogue-status--error">
+            Couldn&apos;t load the catalogues. {error}
+          </p>
+        )}
 
-      {error && catalogues.length === 0 && !loading && (
-        <p className="catalogue-status catalogue-status--error">
-          Couldn&apos;t load the catalogues. {error}
-        </p>
-      )}
+        {!loading && !error && catalogues.length === 0 && (
+          <p className="catalogue-status">No catalogues available yet.</p>
+        )}
 
-      {!loading && !error && catalogues.length === 0 && (
-        <p className="catalogue-status">No catalogues available yet.</p>
-      )}
-
+        {count > 0 &&
+          (useSlider ? (
+            <CatalogueSlider
+              key={perView}
+              catalogues={catalogues}
+              perView={perView}
+              basePageWidth={basePageWidth}
+            />
+          ) : (
             <div className={`catalogue-blocks catalogue-blocks--${layout}`}>
-        {catalogues.map((cat) => (
-          <CatalogueViewer
-            key={cat.id}
-            catalogue={cat}
-            basePageWidth={basePageWidth}
-          />
-        ))}
-      </div>
+              {catalogues.map((cat) => (
+                <CatalogueViewer
+                  key={cat.id}
+                  catalogue={cat}
+                  basePageWidth={basePageWidth}
+                />
+              ))}
+            </div>
+          ))}
       </div>
     </section>
   );
