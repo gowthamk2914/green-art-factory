@@ -7,6 +7,7 @@ import { ReactNode } from "react";
 import type { Metadata } from "next";
 import favicon from "@/public/images/gaf_favicon.png";
 import Providers from "./providers";
+import MicrosoftClarity from "../components/common/MicrosoftClarity";
 
 import { Poppins } from "next/font/google";
 
@@ -38,6 +39,7 @@ export default function RootLayout({
     // are still reported.
     <html lang="en" suppressHydrationWarning>
       <body className={poppins.className} suppressHydrationWarning>
+        <MicrosoftClarity />
         <ContentProtection />
         <GoogleTranslate />
         <Providers>
