@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -7,6 +6,9 @@ import Link from "next/link";
 const FALLBACK_IMAGE = "/images/product-detail-common-img.png";
 
 function TextureCard({ item }) {
+  // The description now comes from the hero section only
+  const description = item?.hero_section?.description;
+
   return (
     <div className="textureShowcaseCard">
       <div className="textureShowcaseImageFrame">
@@ -36,9 +38,11 @@ function TextureCard({ item }) {
         {item?.name}
       </h3>
 
-      <p className="textureShowcaseDescription">
-        {item?.description}
-      </p>
+      {description && (
+        <p className="textureShowcaseDescription">
+          {description}
+        </p>
+      )}
     </div>
   );
 }
@@ -114,4 +118,3 @@ export default function TextureShowcase({ varietiesSection }) {
     </section>
   );
 }
-

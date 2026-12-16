@@ -9147,6 +9147,7 @@ a.gaf-footer-contact-text:hover {
 .browse-section {
   padding: 40px 0;
   background: #f7f5ec;
+  overflow: hidden;
 }
 
 .browse-container {
@@ -9322,10 +9323,6 @@ a.gaf-footer-contact-text:hover {
   font-size: 30px;
   font-weight: 700;
   color: #1c1d14;
-  /* Plays on every mount, including remounts triggered by the `key`
-     change when the active filter swaps — not gated behind scroll
-     visibility since this one is an interaction replay, not a
-     one-time entrance. */
   animation: browse-heading-swap 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -9373,58 +9370,79 @@ a.gaf-footer-contact-text:hover {
   animation: browse-total-pop 0.4s ease both;
 }
 
-/* ---------- auto-scrolling infinite carousel ---------- */
+/* ==========================================================================
+   Looping slider — arrows on both sides, track slides one card at a time
+   ========================================================================== */
 
-.browse-track-outer {
-  overflow: hidden;
-  width: 100%;
-  /* soft fade at the edges so cards don't feel like they're cut off abruptly */
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 40px,
-    #000 calc(100% - 40px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 40px,
-    #000 calc(100% - 40px),
-    transparent 100%
-  );
+.browse-stage {
+  position: relative;
 }
 
+/* ---------- arrows: left and right of the cards, vertically centred ---------- */
+
+.browse-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  padding: 0;
+  border: 1px solid rgba(76, 107, 47, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #4c6b2f;
+  box-shadow: 0 8px 20px rgba(20, 30, 10, 0.2);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.browse-arrow.isPrev {
+  left: 8px;
+}
+
+.browse-arrow.isNext {
+  right: 8px;
+}
+
+.browse-arrow:hover {
+  background: #4c6b2f;
+  border-color: #4c6b2f;
+  color: #ffffff;
+}
+
+.browse-arrow:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 3px;
+}
+
+/* ---------- viewport + track ---------- */
+
+.browse-viewport {
+  width: 100%;
+  overflow: hidden;
+  padding: 6px 0 14px; /* room for the card hover lift and shadow */
+}
+
+/* Two identical groups side by side; the JS resets from the second group
+   back to the first without animation, so the loop never shows a jump. */
 .browse-track {
   display: flex;
-  gap: 20px;
   width: max-content;
-  /* animation-duration is set inline from JS (card count * 6s) so pace per
-     card stays consistent whatever the count; this default is just a
-     fallback in case the inline style is ever missing */
-  animation-name: browse-scroll;
-  animation-duration: 30s;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
   will-change: transform;
 }
 
-/* Pause the marquee whenever the pointer is anywhere over the track,
-   so a card can actually be read/clicked without sliding away. */
-.browse-track-outer:hover .browse-track {
-  animation-play-state: paused;
+.browse-group {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 20px;
+  padding-right: 20px; /* same as gap, keeps spacing even at the loop point */
 }
 
-@keyframes browse-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    /* exactly one full (un-duplicated) set of cards' width, since the track
-       contains two identical copies back to back */
-    transform: translateX(-50%);
-  }
-}
+/* ---------- card ---------- */
 
 .browse-card {
   flex: 0 0 260px;
@@ -9532,12 +9550,100 @@ a.gaf-footer-contact-text:hover {
   transform: translate(3px, -3px);
 }
 
+/* ---------- dots / counter + pause / play ---------- */
+
+.browse-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 0.75rem;
+}
+
+.browse-dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 24px tap target; the visible dot is drawn by ::after */
+.browse-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.browse-dot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #b9bfa0;
+  transform: translate(-50%, -50%);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.browse-dot:hover::after {
+  background: #8f9a6a;
+}
+
+.browse-dot-active::after {
+  width: 28px;
+  background: #4c6b2f;
+}
+
+.browse-dot:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.browse-counter {
+  min-width: 56px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4c6b2f;
+}
+
+.browse-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(76, 107, 47, 0.35);
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4c6b2f;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.browse-play:hover {
+  background: #4c6b2f;
+  color: #ffffff;
+}
+
+.browse-play:focus-visible {
+  outline: 2px solid #4c6b2f;
+  outline-offset: 3px;
+}
+
 /* ---------- loading skeleton ---------- */
 
-.browse-track--skeleton {
-  animation: none;
-  width: 100%;
-  overflow-x: auto;
+.browse-skeleton-row {
+  display: flex;
+  gap: 20px;
+  overflow: hidden;
 }
 
 .browse-skeleton-card {
@@ -9596,17 +9702,24 @@ a.gaf-footer-contact-text:hover {
   .browse-card {
     flex-basis: 220px;
   }
-}
 
-/* respect reduced-motion preference: stop the marquee for anyone who's asked
-   the OS to minimize animation. If the carousel looks frozen while testing,
-   check your OS/browser "reduce motion" accessibility setting — this rule
-   is very likely why. */
-@media (prefers-reduced-motion: reduce) {
-  .browse-track {
-    animation: none;
+  .browse-arrow {
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
   }
 
+  .browse-arrow.isPrev {
+    left: 4px;
+  }
+
+  .browse-arrow.isNext {
+    right: 4px;
+  }
+}
+
+/* respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
   .browse-search,
   .browse-pill,
   .browse-heading,
@@ -9623,10 +9736,18 @@ a.gaf-footer-contact-text:hover {
     transition: none !important;
   }
 
+  .browse-arrow,
+  .browse-dot::after,
+  .browse-play {
+    transition: none;
+  }
+
   .browse-skeleton-block {
     animation: none !important;
   }
 }
+
+
 
 .latest-section {
   padding: 48px 0;
