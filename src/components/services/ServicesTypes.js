@@ -21,7 +21,7 @@ const DATA = {
       accent: "Maintenance",
       text:
         "Scheduled horticultural care for interiors — watering, feeding, pruning, light correction and quiet replacement of anything past its best. Our technicians work around your hours, so the greenery simply stays immaculate and nobody sees the work behind it.",
-      image: "/images/indoor-maintenance.png",
+      image: "/images/indoor-plant-maintenance.jpeg",
       alt: "Indoor plants in a lounge area",
     },
     {
@@ -30,7 +30,7 @@ const DATA = {
       accent: "Maintenance",
       text:
         "Terraces, courtyards, entrances and rooftop gardens kept in season all year. Seasonal planting, irrigation checks, structural pruning and soil health — managed on a fixed rotation so the exterior of your building reads as deliberate as the interior.",
-      image: "/images/outdoor-maintenance.png",
+      image: "/images/outdoor-plant-maintenance.jpeg",
       alt: "Landscaped rooftop garden pathway",
     },
   ],
@@ -41,7 +41,7 @@ const DATA = {
       accent: "Plant Rental",
       text:
         "Specimen plants and matched vessels placed on a monthly agreement, with maintenance folded in. Ideal for offices, lobbies and showrooms that want mature greenery without owning it — swapped and refreshed as your space evolves.",
-      image: "/images/corporate-rental.jpg",
+      image: "/images/corporate-plant-rentals.jpeg",
       alt: "Moss and fern wall installation",
     },
     {
@@ -50,7 +50,7 @@ const DATA = {
       accent: "Plant Rental",
       text:
         "Greenery hired for a single evening or a full week — arrivals, stages, dining rooms and photography sets. We deliver, style on site and strike quietly after the last guest, leaving the venue exactly as we found it.",
-      image: "/images/event-rental.jpg",
+      image: "/images/event-plant-rentals.jpeg",
       alt: "Moss art panels above a bathtub",
     },
     {
@@ -59,7 +59,7 @@ const DATA = {
       accent: "landscaping",
       text:
         "Complete landscapes installed for a defined season — show homes, launches, film sets, hoardings and buildings between phases. Designed, delivered and removed on a fixed date, with every plant returned to our nursery for reuse.",
-      image: "/images/temporary-landscaping.jpg",
+      image: "/images/temporary-landscaping.jpeg",
       alt: "Living plant wall with integrated lighting",
     },
   ],

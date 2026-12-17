@@ -17,13 +17,13 @@ const categories = [
         title: "Indoor Plant Maintenance",
         description:
           "We create thoughtful experiences inspired by simplicity, aesthetics, and functionality. From curated collections to personalized recommendations, every detail is designed with care.",
-        image: "/images/services1.jpg",
+        image: "/images/indoor-plant-maintenance.jpeg",
       },
       {
         title: "Outdoor Plant Maintenance",
         description:
           "Professional outdoor plant care that keeps landscapes healthy, vibrant and visually appealing throughout every season.",
-        image: "/images/services2.jpg",
+        image: "/images/outdoor-plant-maintenance.jpeg",
       },
     ],
   },
@@ -35,19 +35,19 @@ const categories = [
         title: "Corporate Plant Rentals",
         description:
           "Enhance workplaces with premium indoor plants maintained by our experienced team.",
-        image: "/images/services3.jpg",
+        image: "/images/corporate-plant-rentals.jpeg",
       },
       {
         title: "Event Plant Rentals",
         description:
           "Temporary greenery and decorative plants to elevate weddings, exhibitions and corporate events.",
-        image: "/images/services4.jpg",
+        image: "/images/event-plant-rentals.jpeg",
       },
       {
         title: "Temporary Landscaping",
         description:
           "Beautiful temporary landscape installations for launches, events and exhibitions.",
-        image: "/images/services5.jpg",
+        image: "/images/temporary-landscaping.jpeg",
       },
     ],
   },
