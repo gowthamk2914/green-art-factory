@@ -107,6 +107,31 @@ const Navbar = () => {
   const shop = shopData ?? (shopError ? FALLBACK_SHOP : null);
   const showShop = Boolean(shop && shop.is_active && shop.button_url);
 
+  // Clicking a link to the page you are already on: Next.js does nothing,
+  // so scroll to the top ourselves. Returns true when it handled the click.
+  // (A URL with a query string navigates normally, so filters get cleared.)
+  const handleSamePageClick = (e, href) => {
+    if (pathname !== href) return false;
+    if (typeof window !== "undefined" && window.location.search) return false;
+
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  };
+
+  // Mobile menu link: close the menu, then scroll once the page is unlocked
+  const handleMobileLinkClick = (e, href) => {
+    setIsMobileMenuOpen(false);
+
+    if (pathname !== href) return;
+    if (window.location.search) return;
+
+    e.preventDefault();
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 120);
+  };
+
   // Read the cookie after mount (avoids server/client mismatch, since
   // document.cookie isn't available during server rendering).
   useEffect(() => {
@@ -138,9 +163,13 @@ const Navbar = () => {
     <>
       <header className="header-wrapper sticky top-0 z-[999] shadow-md transition-all duration-300">
         <div className="container flex items-center justify-between">
-          {/* Logo */}
+          {/* Logo — on the home page this scrolls to the top */}
 
-          <Link href="/" className="shrink-0">
+          <Link
+            href="/"
+            className="shrink-0"
+            onClick={(e) => handleSamePageClick(e, "/")}
+          >
             <Image
               src="/images/logo.png"
               alt="Green Art Factory"
@@ -174,6 +203,7 @@ const Navbar = () => {
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={(e) => handleSamePageClick(e, link.href)}
                   aria-current={active ? "page" : undefined}
                   className={`border-b-2 pb-1 text-[16px] transition-all ${
                     active
@@ -291,7 +321,7 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={(e) => handleMobileLinkClick(e, link.href)}
                 aria-current={active ? "page" : undefined}
                 className={`mobileMenuLink ${active ? "mobileMenuLinkActive" : ""}`}
                 style={{ transitionDelay: isMobileMenuOpen ? `${i * 40}ms` : "0ms" }}
