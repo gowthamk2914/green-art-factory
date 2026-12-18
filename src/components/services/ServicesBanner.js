@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-const BANNER_IMAGE = "/images/services-banner-img.webp";
+const BANNER_IMAGE = "/images/services-banner-img.jpg";
 
 const STATS = [
   { value: "98%", label: "Client Satisfaction Rate" },
